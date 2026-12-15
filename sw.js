@@ -1,12 +1,12 @@
 // Offline support. Caches the app's own files and nothing else; it never sees your entries.
 // Bump VERSION with every release so installed copies pick up the new files.
 
-const VERSION = 'pt-0.3.1';
+const VERSION = 'pt-0.3.2';
 
 const FILES = [
   './',
   'index.html',
-  'provider.html',
+  'provider/index.html',
   'manifest.webmanifest',
   'favicon.ico',
   'css/app.css',
@@ -69,7 +69,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
-    const page = /\/provider(\.html|\/)?$/.test(url.pathname) ? 'provider.html' : 'index.html';
+    const page = /\/provider(\/(index\.html)?)?$/.test(url.pathname) ? 'provider/index.html' : 'index.html';
     event.respondWith(caches.match(page).then((cached) => cached || fetch(request)));
     return;
   }

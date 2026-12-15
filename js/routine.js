@@ -1,7 +1,7 @@
 // A routine is a list of steps. Each step repeats `reps` times: squeeze for `on` seconds, relax for `off`.
 // `effort` is a percentage of a full squeeze. `note` is free text such as "while walking".
 // A routine may also carry a note for the patient (`note`) and a suggested number of sessions a day (`sessions`),
-// usually set by a clinician on provider.html.
+// usually set by a clinician on the /provider/ page.
 
 import { t } from './i18n.js';
 import { newId } from './db.js';

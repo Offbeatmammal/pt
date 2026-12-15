@@ -1,4 +1,4 @@
-// provider.html: for physios and other clinicians. Keep a library of exercise plans in this browser, adjust one in the
+// provider/index.html (served at /provider/): for physios and other clinicians. Keep a library of exercise plans in this browser, adjust one in the
 // consult, and hand it to the patient as a QR code, link or printed handout. The plan travels inside the link
 // (after the #), so nothing is uploaded and no patient details are involved.
 
@@ -17,7 +17,7 @@ import { dayKey } from './summary.js';
 import './arm.js';
 
 const PLANS_KEY = 'clinicianPlans';
-const APP_URL = new URL('./', location.href).href;
+const APP_URL = new URL('../', import.meta.url).href;
 
 let plans = [];
 
@@ -206,7 +206,7 @@ function render() {
       h('div', { class: 'button-row' },
         h('button', { type: 'button', class: 'btn', onclick: exportPlans }, t('provider.export')),
         h('button', { type: 'button', class: 'btn', onclick: importPlans }, t('provider.import')))),
-    h('p', { class: 'muted small center' }, h('a', { href: './' }, t('provider.backToApp'))),
+    h('p', { class: 'muted small center' }, h('a', { href: APP_URL }, t('provider.backToApp'))),
   );
 }
 
@@ -219,7 +219,7 @@ async function start() {
   await loadPlans();
   $('#app').hidden = false;
   render();
-  navigator.serviceWorker?.register('sw.js').catch(() => {});
+  navigator.serviceWorker?.register(new URL('../sw.js', import.meta.url)).catch(() => {});
 }
 
 start().catch((err) => {

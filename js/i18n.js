@@ -13,7 +13,7 @@ let formatLocale = 'en';
 let pluralRules = new Intl.PluralRules('en');
 
 async function load(lang) {
-  const response = await fetch(`locales/${lang}.json`);
+  const response = await fetch(new URL(`../locales/${lang}.json`, import.meta.url));
   if (!response.ok) throw new Error(`missing locale ${lang}`);
   return response.json();
 }

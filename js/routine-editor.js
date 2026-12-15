@@ -1,4 +1,4 @@
-// The routine editor sheet, shared by the patient's Exercises view and the clinician page (provider.html).
+// The routine editor sheet, shared by the patient's Exercises view and the clinician page (/provider/).
 // Resolves to the cleaned routine on Save, 'deleted' after a delete, or null on Cancel.
 
 import { h } from './dom.js';

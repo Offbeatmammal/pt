@@ -34,9 +34,7 @@ Sharing pt with a physio, a continence nurse or a support group helps just as mu
 
 ## For physios and clinicians
 
-<https://pt.obm.one/provider> (linked from Settings → About) lets a clinician keep a library of exercise plans in their own browser, adjust one during a consult (from a saved plan, or built on the spot from saved steps), add a note and a suggested number of sessions a day, and give it to the patient as a QR code, a link or a printed handout. The patient scans it, pt shows the plan and note, and one tap adds it to their own copy.
-
-When running locally, open `provider.html`; the clean `/provider` address comes from a rewrite rule on the server.
+<https://pt.obm.one/provider/> (linked from Settings → About) lets a clinician keep a library of exercise plans in their own browser, adjust one during a consult (from a saved plan, or built on the spot from saved steps), add a note and a suggested number of sessions a day, and give it to the patient as a QR code, a link or a printed handout. The patient scans it, pt shows the plan and note, and one tap adds it to their own copy.
 
 The plan travels inside the link, after the `#`, which browsers never send to a server. Nothing is uploaded, there are no accounts, and no patient details are involved. Plans can be exported to a file to move them between devices or share them with colleagues.
 
@@ -63,8 +61,9 @@ js/db.js                IndexedDB storage
 js/entries.js           what can be logged and the log forms
 js/player.js            exercise player
 js/routine.js           routines and share links
-js/routine-editor.js    routine editor, shared by the app and provider.html
-js/provider.js          clinician page (provider.html)
+provider/index.html     clinician page
+js/routine-editor.js    routine editor, shared by the app and the clinician page
+js/provider.js          clinician page script
 js/qr.js                QR code generator (no dependencies)
 js/backup.js            encrypted backup and restore
 js/export.js            CSV, XLSX and printable report
