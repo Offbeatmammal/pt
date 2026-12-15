@@ -497,6 +497,33 @@ textarea { resize: vertical; width: 100%; }
 .time-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .time-list li { display: flex; align-items: center; gap: 2px; }
 
+/* Arm → confirm (js/arm.js) */
+
+.btn.armed, .btn.quiet.armed { background: var(--danger); border-color: var(--danger); color: #fff; }
+.sheet-actions .btn.armed { flex: 2; }
+.arm-bubble {
+  position: fixed;
+  z-index: 60;
+  max-width: min(22rem, calc(100vw - 16px));
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--text);
+  color: var(--bg);
+  font-size: 0.88rem;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+
+.support { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+.address {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  overflow-wrap: anywhere;
+  user-select: all;
+  -webkit-user-select: all;
+}
+
 /* Banner and toast */
 
 .banner {

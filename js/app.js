@@ -4,6 +4,7 @@ import { icon } from './icons.js';
 import { loadSettings, setting, saveSetting } from './settings.js';
 import { countEntries } from './db.js';
 import { routineFromHash } from './routine.js';
+import './arm.js';
 import * as today from './views/today.js';
 import * as exercise from './views/exercise.js';
 import * as historyView from './views/history.js';

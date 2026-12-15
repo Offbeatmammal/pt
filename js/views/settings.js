@@ -9,11 +9,35 @@ import { remindersCalendar } from '../ics.js';
 import * as backup from '../backup.js';
 import { entriesForRange, shareCsv, shareXlsx, printReport } from '../export.js';
 import { eraseEverything, countEntries } from '../db.js';
-import { VERSION, SOURCE_URL, DONATE_URL } from '../config.js';
+import { VERSION, SOURCE_URL, DONATE_URL, BITCOIN_ADDRESS } from '../config.js';
 
 export const title = () => t('nav.settings');
 
 let reportDays = 14;
+
+function support() {
+  if (!DONATE_URL && !BITCOIN_ADDRESS) return null;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(BITCOIN_ADDRESS);
+      toast(t('support.copied'));
+    } catch {
+      toast(t('support.copyFailed'));
+    }
+  };
+  return h('div', { class: 'support' },
+    h('h3', { class: 'field-label' }, t('support.title')),
+    h('p', { class: 'small' }, t('support.text')),
+    BITCOIN_ADDRESS && [
+      h('p', { class: 'small strong' }, t('support.bitcoin')),
+      h('p', { class: 'address mono', translate: 'no' }, BITCOIN_ADDRESS),
+      h('div', { class: 'button-row' },
+        h('button', { type: 'button', class: 'btn small', onclick: copy }, t('support.copy')),
+        h('a', { class: 'btn small', href: `bitcoin:${BITCOIN_ADDRESS}` }, t('support.openWallet'))),
+    ],
+    DONATE_URL && h('a', { class: 'btn', href: DONATE_URL, rel: 'noopener noreferrer', target: '_blank' }, t('about.donate')),
+    h('p', { class: 'muted small' }, t('support.share')));
+}
 
 function section(id, heading, ...children) {
   return h('section', { class: 'card settings-section', id: `settings-${id}`, 'aria-labelledby': `h-${id}` },
@@ -259,7 +283,7 @@ export async function render() {
       h('p', { class: 'small' }, t('about.medical')),
       h('p', { class: 'muted small' }, t('about.version', { version: VERSION }), ' · ',
         h('a', { href: SOURCE_URL, rel: 'noopener noreferrer', target: '_blank' }, t('about.source'))),
-      DONATE_URL && h('a', { class: 'btn', href: DONATE_URL, rel: 'noopener noreferrer', target: '_blank' }, t('about.donate'))),
+      support()),
 
     section('erase', t('erase.title'),
       h('p', { class: 'small' }, t('erase.explain')),

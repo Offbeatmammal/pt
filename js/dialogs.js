@@ -11,9 +11,10 @@ export function sheet({ title, body, actions, className = '' }) {
       resolve(value);
     };
     const footer = h('div', { class: 'sheet-actions' },
-      actions.map((a) => h('button', {
+      actions.filter(Boolean).map((a) => h('button', {
         type: 'button',
         class: `btn ${a.kind || ''}`,
+        dataset: a.arm ? { arm: a.arm } : undefined,
         onclick: async () => {
           if (a.handler) {
             const result = await a.handler();
@@ -35,8 +36,17 @@ export function sheet({ title, body, actions, className = '' }) {
       e.preventDefault();
       close(undefined);
     });
+    // Close on a tap on the backdrop: pressed and released outside the sheet, so a tap that starts inside
+    // (or a click whose target vanished mid-tap) never closes it.
+    const outside = (e) => {
+      const r = dialog.getBoundingClientRect();
+      return e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
+    };
+    let pressedOutside = false;
+    dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e); });
     dialog.addEventListener('click', (e) => {
-      if (e.target === dialog) close(undefined);
+      if (pressedOutside && outside(e)) close(undefined);
+      pressedOutside = false;
     });
     dialog.addEventListener('close', () => dialog.remove());
     document.body.append(dialog);

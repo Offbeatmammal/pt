@@ -2,7 +2,7 @@
 
 import { h } from './dom.js';
 import { t, formatList } from './i18n.js';
-import { sheet, confirmSheet } from './dialogs.js';
+import { sheet } from './dialogs.js';
 import { saveEntry, deleteEntry } from './db.js';
 import { setting, saveSetting, units } from './settings.js';
 import { drinkSizes, voidSizes, formatVolume, toMl, fromMl, unitSymbol } from './units.js';
@@ -200,16 +200,14 @@ export async function openEntry(type, existing) {
     actions.push({
       label: t('common.delete'),
       kind: 'quiet danger',
+      arm: t('entry.deleteArm'),
       handler: async () => {
-        const sure = await confirmSheet({ title: t('entry.deleteTitle'), message: t('entry.deleteMessage'), ok: t('common.delete'), danger: true });
-        if (!sure) return false;
         await deleteEntry(existing.id);
         return 'deleted';
       },
     });
-  } else {
-    actions.push({ label: t('common.cancel'), value: null });
   }
+  actions.push({ label: t('common.cancel'), value: null });
   actions.push({
     label: t('common.save'),
     kind: 'primary',

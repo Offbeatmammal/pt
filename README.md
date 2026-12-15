@@ -6,6 +6,22 @@ pt is a web app that installs to the home screen and works offline. There are no
 
 Live at <https://pt.obm.one>.
 
+## Why it's built this way
+
+**Privacy first.** Health data like this (how often you wee, whether you leak, whether there's blood) is exactly the kind of information that ends up sold, leaked or used against people by insurers, employers and advertisers. pt avoids that by never having it: there are no accounts, no analytics and no server-side storage, and the app can't send your entries anywhere.
+
+**No app store.** Publishing through the Apple App Store or Google Play would mean developer accounts, store analytics and the platforms knowing that you installed a prostate-recovery app, which is itself sensitive health information. Store apps are also pushed towards in-app purchases and subscriptions. pt is a web app instead: you open it in the browser and add it to your home screen, nobody is told, and nothing is sold inside it.
+
+**Free, for good.** People recovering from prostate cancer treatment have enough to deal with, and they're already paying for surgery, physio and pads. pt has no paid tier, no in-app purchases and no ads, and it never will.
+
+## Supporting pt
+
+If pt has helped you and you'd like to help keep it going, donations are welcome but never expected. pt is made by someone on that same journey.
+
+Bitcoin: `bc1qeurlc5eqmv7997ce9uep7dxsk4w2rya8v88gzyv24r297qs2wrmqfp8kfq`
+
+Sharing pt with a physio, a continence nurse or a support group helps just as much.
+
 ## Features
 
 - **Today**: progress towards a daily fluid goal, counts for the day, one-tap "same again" for the last drink.

@@ -1,7 +1,7 @@
 // Offline support. Caches the app's own files and nothing else; it never sees your entries.
 // Bump VERSION with every release so installed copies pick up the new files.
 
-const VERSION = 'pt-0.1.1';
+const VERSION = 'pt-0.1.3';
 
 const FILES = [
   './',
@@ -10,6 +10,7 @@ const FILES = [
   'favicon.ico',
   'css/app.css',
   'js/app.js',
+  'js/arm.js',
   'js/backup.js',
   'js/config.js',
   'js/db.js',

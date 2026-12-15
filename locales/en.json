@@ -33,8 +33,7 @@
     "void": { "new": "Log a wee", "edit": "Edit wee" },
     "leak": { "new": "Log a leak", "edit": "Edit leak" },
     "bowel": { "new": "Log a bowel movement", "edit": "Edit bowel movement" },
-    "deleteTitle": "Delete this entry?",
-    "deleteMessage": "It will be removed from this device.",
+    "deleteArm": "This entry will be removed from this device",
     "flagged": "Worth mentioning to your care team"
   },
   "field": {
@@ -176,8 +175,7 @@
     "remove": "Remove",
     "addStep": "Add a step",
     "saved": "Routine saved",
-    "deleteTitle": "Delete this routine?",
-    "deleteMessage": "\"{name}\" will be removed. Past sessions stay in your history."
+    "deleteArm": "\"{name}\" will be removed; past sessions stay in your history"
   },
   "player": {
     "getReady": "Get ready",
@@ -350,6 +348,16 @@
     "source": "Source code",
     "donate": "Support pt"
   },
+  "support": {
+    "title": "Supporting pt",
+    "text": "pt is free and always will be: no ads, no subscriptions, no in-app purchases. It's made by someone on this same journey. If it has helped and you'd like to help keep it going, a donation is welcome but never expected.",
+    "bitcoin": "Bitcoin",
+    "copy": "Copy address",
+    "copied": "Address copied",
+    "copyFailed": "Couldn't copy. Press and hold the address to select it.",
+    "openWallet": "Open in wallet app",
+    "share": "Telling a physio, nurse or support group about pt helps just as much."
+  },
   "erase": {
     "title": "Erase all data",
     "explain": "Removes every entry and setting from this device. Backups you've saved elsewhere aren't affected.",
@@ -377,6 +385,10 @@
     "backupAgain": "It's been a week since your last backup.",
     "later": "Later",
     "now": "Back up"
+  },
+  "arm": {
+    "label": "{label} — tap again",
+    "bubble": "{what}. Tap again to go ahead."
   },
   "update": {
     "ready": "A new version of pt is ready.",

@@ -45,8 +45,6 @@ function numberInput(value, min, max, onChange, label) {
 }
 
 async function removeRoutine(routine) {
-  const sure = await confirmSheet({ title: t('editor.deleteTitle'), message: t('editor.deleteMessage', { name: routine.name }), ok: t('common.delete'), danger: true });
-  if (!sure) return false;
   const routines = setting('routines').filter((r) => r.id !== routine.id);
   await saveSetting('routines', routines);
   await saveSetting('activeRoutineId', routines[0].id);
@@ -111,9 +109,8 @@ export async function editRoutine(original) {
       addStep,
     ],
     actions: [
-      canDelete
-        ? { label: t('common.delete'), kind: 'quiet danger', handler: () => removeRoutine(original) }
-        : { label: t('common.cancel'), value: null },
+      canDelete && { label: t('common.delete'), kind: 'quiet danger', arm: t('editor.deleteArm', { name: original.name }), handler: () => removeRoutine(original) },
+      { label: t('common.cancel'), value: null },
       {
         label: t('common.save'),
         kind: 'primary',
