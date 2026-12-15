@@ -1,5 +1,5 @@
 import { h, toast, offerFile } from '../dom.js';
-import { t, formatDateTime, formatNumber } from '../i18n.js';
+import { t, formatDateTime, formatNumber, formatTime } from '../i18n.js';
 import { icon } from '../icons.js';
 import { LANGUAGES } from '../languages.js';
 import { sheet, confirmSheet, choiceSheet, passphraseSheet } from '../dialogs.js';
@@ -58,6 +58,19 @@ function number(id, label, value, { min, max, step }, onChange) {
     else el.value = value;
   });
   return h('label', { class: 'field', for: id }, h('span', {}, label), el);
+}
+
+function formatClock(hhmm) {
+  const [hh, mm] = hhmm.split(':').map(Number);
+  const d = new Date();
+  d.setHours(hh, mm, 0, 0);
+  return formatTime(d);
+}
+
+function timeField(id, label, key) {
+  const input = h('input', { type: 'time', id, value: setting(key) });
+  input.addEventListener('change', () => { if (input.value) saveSetting(key, input.value); });
+  return h('label', { class: 'field', for: id }, h('span', {}, label), input);
 }
 
 function timeList(key, label) {
@@ -235,6 +248,20 @@ export async function render() {
         ['auto', t('settings.languageAuto')],
         ...Object.entries(LANGUAGES),
       ], setting('language'), async (v) => { await saveSetting('language', v); location.reload(); }),
+      select('s-size', t('settings.textSize'), [
+        ['normal', t('settings.sizeNormal')],
+        ['large', t('settings.sizeLarge')],
+        ['xlarge', t('settings.sizeXlarge')],
+      ], setting('textSize'), (v) => saveSetting('textSize', v)),
+      select('s-night', t('settings.night'), [
+        ['night', t('settings.nightScheduled', { from: formatClock(setting('nightStart')), to: formatClock(setting('nightEnd')) })],
+        ['always', t('settings.nightAlways')],
+        ['off', t('settings.nightOff')],
+      ], setting('nightDisplay'), (v) => saveSetting('nightDisplay', v)),
+      setting('nightDisplay') === 'night' && h('div', { class: 'time-pair' },
+        timeField('s-night-start', t('settings.nightStart'), 'nightStart'),
+        timeField('s-night-end', t('settings.nightEnd'), 'nightEnd')),
+      h('p', { class: 'muted small' }, t('settings.nightHelp')),
       (() => {
         const box = h('input', { type: 'checkbox', role: 'switch', id: 's-sound', checked: setting('sound') !== false });
         box.addEventListener('change', () => saveSetting('sound', box.checked));

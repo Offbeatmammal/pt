@@ -7,7 +7,7 @@ import { units } from './settings.js';
 import { fromMl, unitSymbol } from './units.js';
 import { describe } from './entries.js';
 import { entriesBetween } from './db.js';
-import { startOfDay, addDays, dayKey, summarise } from './summary.js';
+import { startOfDay, addDays, dayKey, summarise, splitNote } from './summary.js';
 import { zip } from './zip.js';
 
 export async function entriesForRange(days) {
@@ -27,7 +27,7 @@ function yesNo(value) {
 
 const COLUMNS = [
   ['date', (e) => dayKey(e.t)],
-  ['time', (e) => formatTime(e.t)],
+  ['time', (e) => (e.type === 'daynote' ? '' : formatTime(e.t))],
   ['type', (e) => t(`type.${e.type}`)],
   ['drink', (e) => (e.type === 'drink' ? choice('drink', e.kind) : '')],
   ['volume', (e, u) => (e.ml ? fromMl(e.ml, u) : ''), 'number'],
@@ -110,10 +110,12 @@ function dailyTable(entries, u) {
     t('report.daily.bowel'),
     t('report.daily.sessions'),
     t('report.daily.flagged'),
+    t('report.daily.note'),
   ];
   const body = [...days.entries()].map(([key, list]) => {
-    const s = summarise(list);
-    return [key, fromMl(s.fluidMl, u), s.voids, fromMl(s.voidMl, u), s.night, s.leaks, s.pads, s.bowel, s.sessions, s.flagged];
+    const { note, items } = splitNote(list);
+    const s = summarise(items);
+    return [key, fromMl(s.fluidMl, u), s.voids, fromMl(s.voidMl, u), s.night, s.leaks, s.pads, s.bowel, s.sessions, s.flagged, note ? safeCell(note.note) : ''];
   });
   return [head, ...body];
 }
@@ -170,9 +172,10 @@ export function printReport(entries, rangeLabel) {
       h('thead', {}, h('tr', {}, daily[0].map((c) => h('th', {}, c)))),
       h('tbody', {}, daily.slice(1).map((row) => h('tr', {}, row.map((c, i) =>
         h('td', {}, i === 0 ? formatDate(new Date(`${c}T12:00`), 'short') : typeof c === 'number' ? formatNumber(c) : c)))))),
-    ...[...byDay.entries()].map(([day, list]) => h('section', { class: 'report-day' },
+    ...[...byDay.entries()].map(([day, all]) => ({ day, ...splitNote(all) })).map(({ day, note, items: list }) => h('section', { class: 'report-day' },
       h('h2', {}, formatDate(day, 'long')),
-      h('table', {},
+      note && h('p', { class: 'report-daynote' }, h('strong', {}, `${t('report.daily.note')}: `), note.note),
+      list.length > 0 && h('table', {},
         h('thead', {}, h('tr', {}, [t('report.col.time'), t('report.col.type'), t('report.col.details'), t('report.col.note')].map((c) => h('th', {}, c)))),
         h('tbody', {}, list.map((e) => h('tr', { class: e.blood || e.discomfort === 'severe' ? 'flagged' : '' },
           h('td', {}, formatTime(e.t)),

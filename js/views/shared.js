@@ -1,7 +1,7 @@
 import { h, svg } from '../dom.js';
 import { t, formatTime } from '../i18n.js';
 import { icon } from '../icons.js';
-import { describe, needsAttention, openEntry } from '../entries.js';
+import { describe, needsAttention, openEntry, openDayNote } from '../entries.js';
 
 export function progressRing(fraction, label) {
   const r = 52;
@@ -30,6 +30,12 @@ export function entryRow(entry, { showDate = false, formatter } = {}) {
   return h('li', { class: 'entry' }, editable
     ? h('button', { type: 'button', class: 'entry-button', onclick: () => openEntry(entry.type, entry) }, content)
     : h('div', { class: 'entry-button' }, content));
+}
+
+export function dayNoteCard(dayStart, note, emptyLabel) {
+  return h('button', { type: 'button', class: `daynote${note ? '' : ' empty-note'}`, onclick: () => openDayNote(dayStart, note) },
+    icon('edit'),
+    h('span', { class: 'daynote-text' }, note ? note.note : emptyLabel));
 }
 
 export function emptyNote(text) {

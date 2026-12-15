@@ -5,6 +5,7 @@ import { loadSettings, setting, saveSetting } from './settings.js';
 import { countEntries } from './db.js';
 import { routineFromHash } from './routine.js';
 import './arm.js';
+import { watchDisplay } from './display.js';
 import * as today from './views/today.js';
 import * as exercise from './views/exercise.js';
 import * as historyView from './views/history.js';
@@ -30,22 +31,39 @@ async function render({ keepScroll = false } = {}) {
 
   const main = $('#view');
   const scroll = window.scrollY;
+  const listScroll = $('.today-list')?.scrollTop || 0;
   main.replaceChildren(...[nodes].flat(Infinity).filter(Boolean));
   main.dataset.view = name;
+  document.body.dataset.view = name;
   $('#view-title').textContent = view.title();
   document.title = `${view.title()} · pt`;
   for (const tab of $$('.tab')) {
     if (tab.dataset.view === name) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
   }
+  fitToday();
   if (keepScroll) {
     window.scrollTo(0, scroll);
+    const list = $('.today-list');
+    if (list) list.scrollTop = listScroll;
   } else if (name === 'settings' && param) {
     document.getElementById(`settings-${param}`)?.scrollIntoView();
   } else {
     window.scrollTo(0, 0);
   }
   await showBanner();
+}
+
+// Keep Today's head fixed and scroll only the list, unless that would leave the list too short to use
+// (small screens, large text, a banner showing): then the whole page scrolls as normal.
+const MIN_LIST_PX = 190;
+function fitToday() {
+  const body = document.body;
+  body.removeAttribute('data-fixed-head');
+  if (body.dataset.view !== 'today') return;
+  body.dataset.fixedHead = '';
+  const list = $('.today-list');
+  if (!list || list.clientHeight < MIN_LIST_PX) body.removeAttribute('data-fixed-head');
 }
 
 let pending = null;
@@ -67,10 +85,12 @@ function banner(text, actions) {
   el.replaceChildren(h('p', {}, text), h('div', { class: 'banner-actions' }, actions.map((a) =>
     h('button', { type: 'button', class: `btn small ${a.kind || ''}`, onclick: a.onclick }, a.label))));
   el.hidden = false;
+  fitToday();
 }
 
 function hideBanner() {
   $('#banner').hidden = true;
+  fitToday();
 }
 
 async function showBanner() {
@@ -135,6 +155,7 @@ async function handleSharedRoutine() {
 
 async function start() {
   await loadSettings();
+  watchDisplay();
   await initI18n(setting('language') === 'auto' ? null : setting('language'));
   applyTranslations();
   for (const slot of $$('[data-icon]')) slot.append(icon(slot.dataset.icon));
@@ -149,6 +170,8 @@ async function start() {
     render();
   });
   document.addEventListener('pt:data', rerender);
+  window.addEventListener('resize', fitToday);
+  document.addEventListener('pt:display', fitToday);
   document.addEventListener('pt:settings', rerender);
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();

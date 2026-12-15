@@ -22,6 +22,7 @@ export function dayKey(ms) {
 export function summarise(entries) {
   const s = { fluidMl: 0, byKind: {}, voids: 0, voidMl: 0, measuredVoids: 0, leaks: 0, pads: 0, bowel: 0, sessions: 0, flagged: 0, night: 0 };
   for (const e of entries) {
+    if (e.type === 'daynote') continue;
     if (e.blood || e.discomfort === 'severe') s.flagged += 1;
     switch (e.type) {
       case 'drink':
@@ -49,6 +50,11 @@ export function summarise(entries) {
     }
   }
   return s;
+}
+
+// The day's note and its other entries, kept apart for display.
+export function splitNote(entries) {
+  return { note: entries.find((e) => e.type === 'daynote') || null, items: entries.filter((e) => e.type !== 'daynote') };
 }
 
 export async function dayEntries(dayStart) {

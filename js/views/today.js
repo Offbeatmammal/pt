@@ -5,8 +5,8 @@ import { openEntry } from '../entries.js';
 import { saveEntry } from '../db.js';
 import { setting, units } from '../settings.js';
 import { formatVolume } from '../units.js';
-import { startOfDay, dayEntries, summarise } from '../summary.js';
-import { progressRing, entryRow, emptyNote } from './shared.js';
+import { startOfDay, dayEntries, summarise, splitNote } from '../summary.js';
+import { progressRing, entryRow, emptyNote, dayNoteCard } from './shared.js';
 import { toast } from '../dom.js';
 
 export const title = () => formatDate(Date.now(), 'long');
@@ -54,7 +54,8 @@ function quickDrink(u) {
 
 export async function render() {
   const u = units();
-  const entries = await dayEntries(startOfDay());
+  const today = startOfDay();
+  const { note, items: entries } = splitNote(await dayEntries(today));
   const s = summarise(entries);
   const goal = setting('sessionsGoal');
 
@@ -63,16 +64,18 @@ export async function render() {
       h('button', { type: 'button', class: `dock-btn type-${type}`, onclick: () => openEntry(type) },
         icon(type), h('span', {}, t(`log.${type}`)))));
 
+  // The head stays put; only the list below it scrolls (see .today-* in app.css).
   return [
-    fluidCard(s, u),
-    h('section', { class: 'stats', 'aria-label': t('today.statsLabel') },
-      stat(t('today.wees'), formatNumber(s.voids)),
-      stat(t('today.leaks'), formatNumber(s.leaks)),
-      stat(t('today.bowel'), formatNumber(s.bowel)),
-      stat(t('today.sessions'), goal ? t('today.sessionsOf', { done: s.sessions, goal }) : formatNumber(s.sessions))),
-    quickDrink(u),
-    h('section', { class: 'list-section' },
-      h('h2', { class: 'section-title' }, t('today.recent')),
+    h('div', { class: 'today-head' },
+      fluidCard(s, u),
+      h('section', { class: 'stats', 'aria-label': t('today.statsLabel') },
+        stat(t('today.wees'), formatNumber(s.voids)),
+        stat(t('today.leaks'), formatNumber(s.leaks)),
+        stat(t('today.bowel'), formatNumber(s.bowel)),
+        stat(t('today.sessions'), goal ? t('today.sessionsOf', { done: s.sessions, goal }) : formatNumber(s.sessions))),
+      h('div', { class: 'today-tools' }, quickDrink(u), dayNoteCard(today, note, t('daynote.add'))),
+      h('h2', { class: 'section-title' }, t('today.recent'))),
+    h('section', { class: 'list-section today-list', 'aria-label': t('today.recent'), tabindex: '-1' },
       entries.length
         ? h('ul', { class: 'entries' }, [...entries].reverse().map((e) => entryRow(e)))
         : emptyNote(t('today.empty'))),

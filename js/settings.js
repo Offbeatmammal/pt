@@ -14,6 +14,10 @@ const DEFAULTS = {
   lastBackupAt: null,
   backupNudgeSnoozedAt: null,
   sound: true,
+  textSize: 'normal',         // 'normal' | 'large' | 'xlarge'
+  nightDisplay: 'night',      // 'night' (between nightStart and nightEnd) | 'always' | 'off'
+  nightStart: '21:00',
+  nightEnd: '07:00',
 };
 
 // Keys that belong to this device and are never written into a backup.

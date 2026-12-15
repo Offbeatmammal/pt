@@ -20,7 +20,8 @@
     "void": "Wee",
     "leak": "Leak",
     "bowel": "Bowel movement",
-    "exercise": "Exercises"
+    "exercise": "Exercises",
+    "daynote": "Day note"
   },
   "log": {
     "drink": "Drink",
@@ -230,6 +231,17 @@
     "language": "Language",
     "languageAuto": "Same as this device",
     "sound": "Sound cues during exercises",
+    "textSize": "Text size",
+    "sizeNormal": "Normal",
+    "sizeLarge": "Large",
+    "sizeXlarge": "Extra large",
+    "night": "Night display",
+    "nightScheduled": "Between {from} and {to}",
+    "nightAlways": "Always",
+    "nightOff": "Off",
+    "nightStart": "From",
+    "nightEnd": "Until",
+    "nightHelp": "Night display uses dark, high-contrast colours and larger text with bigger buttons, so pt is easier to read in the dark or without glasses.",
     "goals": "Goals",
     "fluidGoal": "Daily fluid goal ({unit})",
     "fluidGoalHelp": "1.5 L is a common starting point. Your care team may suggest something different.",
@@ -329,7 +341,8 @@
       "pads": "Pads changed",
       "bowel": "Bowel movements",
       "sessions": "Exercise sessions",
-      "flagged": "Blood or severe discomfort"
+      "flagged": "Blood or severe discomfort",
+      "note": "Notes"
     }
   },
   "storage": {
@@ -385,6 +398,14 @@
     "backupAgain": "It's been a week since your last backup.",
     "later": "Later",
     "now": "Back up"
+  },
+  "daynote": {
+    "title": "Notes for the day",
+    "label": "Anything worth remembering",
+    "placeholder": "e.g. pad was dry this morning",
+    "add": "Add a note for today",
+    "addForDay": "Add a note for this day",
+    "has": "Has a note"
   },
   "arm": {
     "label": "{label} — tap again",

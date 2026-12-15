@@ -21,6 +21,8 @@
   --radius-sm: 10px;
   --tap: 48px;
   --tabs-h: 64px;
+  --dock-btn-h: 72px;
+  --ring: 128px;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 16px rgb(0 0 0 / 0.06);
   color-scheme: light dark;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
@@ -52,6 +54,35 @@
     --shadow: none;
   }
 }
+
+/* Larger text (Settings → Display, and automatically at night). Sizes are mostly in rem, so this scales the app. */
+:root[data-size="large"] { font-size: 20px; --tap: 56px; --dock-btn-h: 84px; --ring: 140px; --tabs-h: 70px; }
+:root[data-size="xlarge"] { font-size: 23px; --tap: 64px; --dock-btn-h: 96px; --ring: 150px; --tabs-h: 76px; }
+
+/* Night display: dark, high contrast, no mid-greys. Applies whatever the system theme is. */
+:root[data-night="1"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #121212;
+  --surface-2: #1e1e1e;
+  --text: #ffffff;
+  --muted: #d4dcdd;
+  --line: #6b7f81;
+  --accent: #6fd6df;
+  --accent-strong: #b5f3f7;
+  --accent-soft: #0e3c41;
+  --on-accent: #001214;
+  --good: #8ee0ae;
+  --flag: #ffb38f;
+  --danger: #ff8a8a;
+  --drink: #8fcdf5;
+  --void: #f3cf63;
+  --leak: #c3b8ff;
+  --bowel: #e0c09f;
+  --exercise: #6fd6df;
+  --shadow: none;
+}
+:root[data-night="1"] body { font-weight: 500; }
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -110,7 +141,57 @@ p { margin: 0; }
   outline: none;
 }
 
-.view[data-view="today"] { padding-bottom: 104px; }
+.view[data-view="today"] { padding-bottom: calc(var(--dock-btn-h) + 32px); }
+
+/* Today: the head (fluid, counts, note, "Today") stays put and only the list scrolls (body[data-fixed-head], set by
+   app.js only when that leaves room for a few rows; otherwise the whole page scrolls as usual). */
+.today-head { display: flex; flex-direction: column; gap: 14px; }
+.today-tools { display: flex; flex-direction: column; gap: 8px; }
+.today-head .section-title { margin-bottom: 0; }
+
+body[data-fixed-head] { overflow: hidden; }
+body[data-fixed-head] .app { height: 100dvh; display: flex; flex-direction: column; padding-bottom: 0; }
+body[data-fixed-head] .topbar, body[data-fixed-head] .banner { flex: none; }
+body[data-fixed-head] .view {
+  flex: 1;
+  min-height: 0;
+  padding-bottom: calc(var(--tabs-h) + env(safe-area-inset-bottom) + var(--dock-btn-h) + 20px);
+}
+body[data-fixed-head] .today-head { flex: none; }
+body[data-fixed-head] .today-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  border-radius: var(--radius-sm);
+  outline: none;
+}
+.today-head .fluid { padding: 14px 18px; }
+.today-head .daynote-text { -webkit-line-clamp: 1; }
+
+/* Day note */
+.daynote {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.daynote .icon { color: var(--muted); margin-top: 1px; }
+.daynote-text { flex: 1; white-space: pre-line; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.daynote.empty-note { border-style: dashed; color: var(--muted); }
+.day-marks { display: flex; gap: 4px; align-items: center; }
+.day-note-mark { color: var(--muted); display: flex; }
+.day-note-mark .icon { width: 1.1em; height: 1.1em; }
 
 .card {
   background: var(--surface);
@@ -191,7 +272,7 @@ p { margin: 0; }
 /* Today */
 
 .fluid { display: flex; align-items: center; gap: 18px; }
-.fluid-ring { position: relative; width: 128px; height: 128px; flex: none; }
+.fluid-ring { position: relative; width: var(--ring); height: var(--ring); flex: none; }
 .ring { width: 100%; height: 100%; transform: rotate(-90deg); }
 .ring circle { fill: none; stroke-width: 12; }
 .ring-track { stroke: var(--surface-2); }
@@ -243,7 +324,7 @@ p { margin: 0; }
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  min-height: 72px;
+  min-height: var(--dock-btn-h);
   padding: 8px 4px;
   border: 0;
   border-radius: var(--radius);
@@ -494,8 +575,26 @@ textarea { resize: vertical; width: 100%; }
 /* Settings */
 
 .settings-section { display: flex; flex-direction: column; gap: 10px; }
+.time-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .time-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .time-list li { display: flex; align-items: center; gap: 2px; }
+
+/* Larger text and night: bigger targets, two choices per row, selected choices filled and ticked */
+
+:root:is([data-size="large"], [data-size="xlarge"]) .chips:not(.chips-described) { display: grid; grid-template-columns: repeat(2, 1fr); }
+:root:is([data-size="large"], [data-size="xlarge"]) .chip { border-width: 2px; }
+:root:is([data-size="large"], [data-size="xlarge"], [data-night="1"]) .chip[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+:root:is([data-size="large"], [data-size="xlarge"], [data-night="1"]) .chip[aria-checked="true"] .chip-sub { color: var(--on-accent); }
+:root:is([data-size="large"], [data-size="xlarge"], [data-night="1"]) .chip[aria-checked="true"] .chip-label::before { content: "✓ "; }
+:root:is([data-size="large"], [data-size="xlarge"]) .sheet { max-height: 100dvh; border-radius: 16px 16px 0 0; }
+:root:is([data-size="large"], [data-size="xlarge"]) .dock-btn .icon { width: 34px; height: 34px; }
+:root[data-size="xlarge"] .stats { grid-template-columns: repeat(2, 1fr); }
+:root[data-size="xlarge"] .day-row { grid-template-columns: 1fr auto; }
+:root[data-size="xlarge"] .day-counts, :root[data-size="xlarge"] .day-empty { grid-column: 1 / -1; }
+:root[data-size="xlarge"] .figures { grid-template-columns: repeat(3, 1fr); }
+:root[data-size="xlarge"] .step-grid { grid-template-columns: repeat(2, 1fr); }
+:root[data-night="1"] .entry-detail, :root[data-night="1"] .muted { color: var(--muted); }
+:root[data-night="1"] .ring-track { stroke: #2a2a2a; }
 
 /* Arm → confirm (js/arm.js) */
 
@@ -578,6 +677,7 @@ textarea { resize: vertical; width: 100%; }
   .report th { background: #eee; }
   .report tr.flagged td { font-weight: 700; }
   .report-day { break-inside: avoid-page; }
+  .report-daynote { margin: 0 0 6pt; white-space: pre-line; }
   .report footer { margin-top: 16pt; font-size: 8pt; color: #555; }
   @page { margin: 14mm; }
 }

@@ -4,6 +4,7 @@ import { h } from './dom.js';
 import { t, formatList } from './i18n.js';
 import { sheet } from './dialogs.js';
 import { saveEntry, deleteEntry } from './db.js';
+import { dayKey } from './summary.js';
 import { setting, saveSetting, units } from './settings.js';
 import { drinkSizes, voidSizes, formatVolume, toMl, fromMl, unitSymbol } from './units.js';
 
@@ -226,6 +227,34 @@ export async function openEntry(type, existing) {
   return result;
 }
 
+// A free-text note for a whole day ("pad was dry this morning"). One per day; clearing it removes it.
+export async function openDayNote(dayStart, existing) {
+  const area = h('textarea', { id: 'f-daynote', rows: '6', maxlength: '2000', placeholder: t('daynote.placeholder') });
+  area.value = existing?.note || '';
+  setTimeout(() => area.focus(), 50);
+  return sheet({
+    title: t('daynote.title'),
+    className: 'sheet-daynote',
+    body: [h('label', { class: 'field', for: 'f-daynote' }, h('span', {}, t('daynote.label')), area)],
+    actions: [
+      { label: t('common.cancel'), value: null },
+      {
+        label: t('common.save'),
+        kind: 'primary',
+        handler: async () => {
+          const note = area.value.trim();
+          if (!note) {
+            if (existing) await deleteEntry(existing.id);
+            return 'saved';
+          }
+          await saveEntry({ id: `daynote-${dayKey(dayStart)}`, type: 'daynote', t: existing?.t ?? dayStart + 12 * 3600000, note });
+          return 'saved';
+        },
+      },
+    ],
+  });
+}
+
 // One line of text for lists and reports.
 export function describe(entry, u = units()) {
   const parts = [];
@@ -250,6 +279,9 @@ export function describe(entry, u = units()) {
       if (entry.strain && entry.strain !== 'none') parts.push(t('describe.strain', { level: t(`choice.strain.${entry.strain}`) }));
       if (entry.discomfort && entry.discomfort !== 'none') parts.push(t('describe.discomfort', { level: t(`choice.discomfort.${entry.discomfort}`) }));
       if (entry.blood) parts.push(t('describe.blood'));
+      break;
+    case 'daynote':
+      parts.push(entry.note);
       break;
     case 'exercise':
       parts.push(entry.routineName || '');

@@ -3,8 +3,8 @@ import { t, formatDate, formatNumber } from '../i18n.js';
 import { icon } from '../icons.js';
 import { units, setting } from '../settings.js';
 import { formatVolume } from '../units.js';
-import { recentDays, summarise, dayEntries, dayKey, addDays, startOfDay } from '../summary.js';
-import { entryRow, emptyNote } from './shared.js';
+import { recentDays, summarise, dayEntries, dayKey, addDays, startOfDay, splitNote } from '../summary.js';
+import { entryRow, emptyNote, dayNoteCard } from './shared.js';
 
 let daysShown = 14;
 
@@ -28,7 +28,7 @@ function figures(s, u) {
 
 async function dayView(dayStart) {
   const u = units();
-  const entries = await dayEntries(dayStart);
+  const { note, items: entries } = splitNote(await dayEntries(dayStart));
   const s = summarise(entries);
   const today = startOfDay();
   const nav = h('div', { class: 'day-nav' },
@@ -41,6 +41,7 @@ async function dayView(dayStart) {
     h('a', { class: 'back-link', href: '#history' }, icon('back'), t('history.allDays')),
     nav,
     h('dl', { class: 'figures card' }, figures(s, u).map(([label, value]) => h('div', {}, h('dt', {}, label), h('dd', {}, value)))),
+    dayNoteCard(dayStart, note, t('daynote.addForDay')),
     entries.length ? h('ul', { class: 'entries' }, entries.map((e) => entryRow(e))) : emptyNote(t('history.dayEmpty')),
   ];
 }
@@ -49,7 +50,8 @@ async function listView() {
   const u = units();
   const goal = setting('fluidGoalMl');
   const days = await recentDays(daysShown);
-  const rows = days.map(({ start, entries }) => {
+  const rows = days.map(({ start, entries: all }) => {
+    const { note, items: entries } = splitNote(all);
     const s = summarise(entries);
     const met = s.fluidMl >= goal;
     return h('li', {},
@@ -59,7 +61,9 @@ async function listView() {
           ? [h('span', { class: `day-fluid${met ? ' met' : ''}` }, formatVolume(s.fluidMl, u)),
             h('span', { class: 'day-counts' }, t('history.rowCounts', { wees: s.voids, leaks: s.leaks, bowel: s.bowel, sessions: s.sessions }))]
           : h('span', { class: 'day-empty' }, t('history.nothing')),
-        s.flagged ? h('span', { class: 'entry-flag', title: t('entry.flagged') }, icon('flag')) : null));
+        h('span', { class: 'day-marks' },
+          note ? h('span', { class: 'day-note-mark', title: t('daynote.has') }, icon('edit')) : null,
+          s.flagged ? h('span', { class: 'entry-flag', title: t('entry.flagged') }, icon('flag')) : null)));
   });
   return [
     h('p', { class: 'muted small' }, t('history.legend')),
