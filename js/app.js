@@ -1,0 +1,165 @@
+import { h, $, $$ } from './dom.js';
+import { initI18n, applyTranslations, t } from './i18n.js';
+import { icon } from './icons.js';
+import { loadSettings, setting, saveSetting } from './settings.js';
+import { countEntries } from './db.js';
+import { routineFromHash } from './routine.js';
+import * as today from './views/today.js';
+import * as exercise from './views/exercise.js';
+import * as historyView from './views/history.js';
+import * as settings from './views/settings.js';
+
+const VIEWS = { today, exercise, history: historyView, settings };
+const DAY = 24 * 60 * 60 * 1000;
+
+let renderToken = 0;
+let installPrompt = null;
+
+function route() {
+  const [name, param] = location.hash.replace(/^#/, '').split('/');
+  return VIEWS[name] ? { name, param } : { name: 'today', param: null };
+}
+
+async function render({ keepScroll = false } = {}) {
+  const token = ++renderToken;
+  const { name, param } = route();
+  const view = VIEWS[name];
+  const nodes = await view.render(param);
+  if (token !== renderToken) return;
+
+  const main = $('#view');
+  const scroll = window.scrollY;
+  main.replaceChildren(...[nodes].flat(Infinity).filter(Boolean));
+  main.dataset.view = name;
+  $('#view-title').textContent = view.title();
+  document.title = `${view.title()} · pt`;
+  for (const tab of $$('.tab')) {
+    if (tab.dataset.view === name) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+  }
+  if (keepScroll) {
+    window.scrollTo(0, scroll);
+  } else if (name === 'settings' && param) {
+    document.getElementById(`settings-${param}`)?.scrollIntoView();
+  } else {
+    window.scrollTo(0, 0);
+  }
+  await showBanner();
+}
+
+let pending = null;
+function rerender() {
+  clearTimeout(pending);
+  pending = setTimeout(() => render({ keepScroll: true }), 30);
+}
+
+function isStandalone() {
+  return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+}
+
+function isIos() {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+function banner(text, actions) {
+  const el = $('#banner');
+  el.replaceChildren(h('p', {}, text), h('div', { class: 'banner-actions' }, actions.map((a) =>
+    h('button', { type: 'button', class: `btn small ${a.kind || ''}`, onclick: a.onclick }, a.label))));
+  el.hidden = false;
+}
+
+function hideBanner() {
+  $('#banner').hidden = true;
+}
+
+async function showBanner() {
+  if ($('#banner').dataset.update) return;
+  if (!setting('welcomed')) {
+    const lines = [t('welcome.text')];
+    if (!isStandalone() && isIos()) lines.push(t('welcome.installIos'));
+    const actions = [{ label: t('welcome.ok'), kind: 'primary', onclick: async () => { await saveSetting('welcomed', true); hideBanner(); } }];
+    if (installPrompt) actions.unshift({ label: t('welcome.install'), onclick: () => installPrompt.prompt() });
+    banner(lines.join(' '), actions);
+    return;
+  }
+  const last = setting('lastBackupAt');
+  const snoozed = setting('backupNudgeSnoozedAt');
+  const stale = !last || Date.now() - last > 7 * DAY;
+  const quiet = snoozed && Date.now() - snoozed < 3 * DAY;
+  if (stale && !quiet && route().name !== 'settings' && (await countEntries()) >= 10) {
+    banner(last ? t('nudge.backupAgain') : t('nudge.backupFirst'), [
+      { label: t('nudge.later'), onclick: async () => { await saveSetting('backupNudgeSnoozedAt', Date.now()); hideBanner(); } },
+      { label: t('nudge.now'), kind: 'primary', onclick: () => { hideBanner(); location.hash = '#settings/backup'; } },
+    ]);
+    return;
+  }
+  hideBanner();
+}
+
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.register('sw.js').then((registration) => {
+    const offerUpdate = (worker) => {
+      $('#banner').dataset.update = '1';
+      banner(t('update.ready'), [{
+        label: t('update.reload'),
+        kind: 'primary',
+        onclick: () => worker.postMessage('skipWaiting'),
+      }]);
+    };
+    if (registration.waiting && navigator.serviceWorker.controller) offerUpdate(registration.waiting);
+    registration.addEventListener('updatefound', () => {
+      const worker = registration.installing;
+      worker?.addEventListener('statechange', () => {
+        if (worker.state === 'installed' && navigator.serviceWorker.controller) offerUpdate(worker);
+      });
+    });
+  }).catch(() => {});
+
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloading) return;
+    reloading = true;
+    location.reload();
+  });
+}
+
+async function handleSharedRoutine() {
+  const shared = routineFromHash(location.hash);
+  if (!/^#routine=/.test(location.hash)) return false;
+  window.history.replaceState(null, '', `${location.pathname}#exercise`);
+  if (shared) await exercise.importSharedRoutine(shared);
+  return true;
+}
+
+async function start() {
+  await loadSettings();
+  await initI18n(setting('language') === 'auto' ? null : setting('language'));
+  applyTranslations();
+  for (const slot of $$('[data-icon]')) slot.append(icon(slot.dataset.icon));
+  await exercise.ensureRoutines();
+
+  $('#app').hidden = false;
+  await handleSharedRoutine();
+  await render();
+
+  window.addEventListener('hashchange', async () => {
+    await handleSharedRoutine();
+    render();
+  });
+  document.addEventListener('pt:data', rerender);
+  document.addEventListener('pt:settings', rerender);
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    installPrompt = e;
+    if (!setting('welcomed')) showBanner();
+  });
+
+  if (isStandalone()) navigator.storage?.persist?.();
+  registerServiceWorker();
+}
+
+start().catch((err) => {
+  console.error(err);
+  document.body.append(h('p', { class: 'noscript' }, 'pt could not start. Your saved data has not been changed.'));
+});

@@ -1,0 +1,27 @@
+{
+  "type": {
+    "void": "Pee"
+  },
+  "log": {
+    "void": "Pee"
+  },
+  "entry": {
+    "void": { "new": "Log a pee", "edit": "Edit pee" }
+  },
+  "choice": {
+    "drink": { "soda": "Soda" }
+  },
+  "today": {
+    "wees": "Pees"
+  },
+  "history": {
+    "legend": "Fluid in, then pees · leaks · bowel · exercise sessions.",
+    "wees": "Pees"
+  },
+  "report": {
+    "daily": {
+      "wees": "Pees",
+      "night": "Pees midnight–6am"
+    }
+  }
+}

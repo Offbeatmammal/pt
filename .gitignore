@@ -1,0 +1,9 @@
+# Server provisioning and deploy scripts stay local
+deploy/
+
+# OS and editor cruft
+.DS_Store
+._*
+.vscode/
+.idea/
+*.swp

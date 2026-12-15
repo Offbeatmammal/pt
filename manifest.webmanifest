@@ -1,0 +1,23 @@
+{
+  "name": "pt — private recovery diary",
+  "short_name": "pt",
+  "description": "Track drinks, toilet visits and pelvic floor exercises after prostate surgery. Everything stays on your device.",
+  "id": "./",
+  "start_url": "./#today",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f8f8",
+  "theme_color": "#0f6e78",
+  "categories": ["health", "medical", "lifestyle"],
+  "icons": [
+    { "src": "img/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Log a drink", "url": "./#today", "icons": [{ "src": "img/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Exercises", "url": "./#exercise", "icons": [{ "src": "img/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -1,0 +1,71 @@
+# pt
+
+A private diary for recovery after prostate surgery. Log drinks, wees, leaks and bowel movements in a tap or two, follow a pelvic floor routine with a guided timer, and print or export a diary for your care team.
+
+pt is a web app that installs to the home screen and works offline. There are no accounts, no analytics and no server-side storage: everything is kept in the browser on the device, and only leaves it when the user exports or backs it up.
+
+Live at <https://pt.obm.one>.
+
+## Features
+
+- **Today**: progress towards a daily fluid goal, counts for the day, one-tap "same again" for the last drink.
+- **Logging**: drinks (type and size, with metric or US presets), wees (volume if measured, urge, leaking, discomfort, blood), leaks (amount, pad change, trigger) and bowel movements (Bristol stool scale, strain, discomfort, blood).
+- **Exercises**: routines made of steps (reps × seconds on / seconds rest, effort, note). A full-screen player gives squeeze/relax cues with sound and vibration and keeps the screen awake. Routines can be shared as a link; the routine travels in the URL fragment, which browsers never send to a server.
+- **Reminders** (optional): an `.ics` file of daily reminders for the phone's own calendar. No push service is involved.
+- **Reports**: a printable diary (save as PDF from the print dialog), an Excel workbook and a CSV file, all generated on the device.
+- **Backups**: encrypted with a passphrase (AES-256-GCM, PBKDF2-SHA-256, 600,000 iterations) and saved wherever the user chooses: iCloud Drive, OneDrive, Dropbox, Google Drive through the share sheet, or a linked file on desktop Chrome/Edge that updates in one tap.
+- **Local defaults**: units follow the device's region (US customary in the US, metric elsewhere) and can be changed. All text is in translation files.
+
+## Running it
+
+There is no build step and there are no dependencies. Serve the folder over HTTPS, or over `http://localhost` for development:
+
+```sh
+python3 -m http.server 8000
+# open http://localhost:8000
+```
+
+Service workers need a secure context, so use `localhost` rather than a LAN address when testing offline behaviour.
+
+## Project layout
+
+```
+index.html              app shell
+manifest.webmanifest    install metadata
+sw.js                   offline cache (bump VERSION on each release)
+css/app.css
+js/app.js               start-up, routing, banners
+js/db.js                IndexedDB storage
+js/entries.js           what can be logged and the log forms
+js/player.js            exercise player
+js/routine.js           routines and share links
+js/backup.js            encrypted backup and restore
+js/export.js            CSV, XLSX and printable report
+js/zip.js               minimal ZIP writer used for XLSX
+js/ics.js               calendar reminders
+js/i18n.js              translations and number/date formatting
+js/views/               Today, Exercises, History, Settings
+locales/                translation files
+tools/check-locales.mjs checks translations
+```
+
+## Privacy and security
+
+- No third-party code, fonts, analytics or requests. The Content Security Policy only allows the app's own origin.
+- Entries never leave IndexedDB unless the user exports or backs up.
+- Text the user enters is only ever set as text, never parsed as HTML. Routines from share links are validated and clamped before use.
+- CSV and XLSX exports neutralise cells that spreadsheet apps would read as formulas.
+
+See [PRIVACY.md](PRIVACY.md).
+
+## Translating
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). In short: copy `locales/en.json`, translate the values, add the language to `js/languages.js` and `sw.js`, then run `node tools/check-locales.mjs`.
+
+## Not medical advice
+
+pt is a diary. It doesn't diagnose or recommend treatment. The starter exercise routine is an editable example; people should follow the routine their physiotherapist or care team gives them.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
