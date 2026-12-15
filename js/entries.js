@@ -38,6 +38,9 @@ const FORMS = {
     { name: 'trigger', type: 'chips', set: 'trigger', optional: true },
     { name: 'note', type: 'note' },
   ],
+  exercise: [
+    { name: 'note', type: 'note' },
+  ],
   bowel: [
     { name: 'bristol', type: 'chips', set: 'bristol', described: true },
     { name: 'strain', type: 'chips', set: 'strain' },

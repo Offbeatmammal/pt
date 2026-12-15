@@ -137,9 +137,12 @@ function registerServiceWorker() {
     });
   }).catch(() => {});
 
+  // Reload when an update takes over, but not on a first visit, when the first worker simply starts controlling the
+  // page (that would interrupt whatever the user has just opened).
+  const hadController = !!navigator.serviceWorker.controller;
   let reloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (reloading) return;
+    if (reloading || !hadController) return;
     reloading = true;
     location.reload();
   });

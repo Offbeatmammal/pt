@@ -18,18 +18,17 @@ export function progressRing(fraction, label) {
 const TYPE_ICON = { drink: 'drink', void: 'void', leak: 'leak', bowel: 'bowel', exercise: 'exercise' };
 
 export function entryRow(entry, { showDate = false, formatter } = {}) {
-  const editable = entry.type !== 'exercise';
   const content = [
     h('span', { class: `entry-icon type-${entry.type}` }, icon(TYPE_ICON[entry.type])),
     h('span', { class: 'entry-text' },
       h('span', { class: 'entry-title' }, t(`type.${entry.type}`)),
-      h('span', { class: 'entry-detail' }, describe(entry))),
+      h('span', { class: 'entry-detail' }, describe(entry)),
+      entry.note && h('span', { class: 'entry-note' }, entry.note)),
     needsAttention(entry) && h('span', { class: 'entry-flag', title: t('entry.flagged') }, icon('flag')),
     h('time', { class: 'entry-time', datetime: new Date(entry.t).toISOString() }, showDate && formatter ? formatter(entry.t) : formatTime(entry.t)),
   ];
-  return h('li', { class: 'entry' }, editable
-    ? h('button', { type: 'button', class: 'entry-button', onclick: () => openEntry(entry.type, entry) }, content)
-    : h('div', { class: 'entry-button' }, content));
+  return h('li', { class: 'entry' },
+    h('button', { type: 'button', class: 'entry-button', onclick: () => openEntry(entry.type, entry) }, content));
 }
 
 export function dayNoteCard(dayStart, note, emptyLabel) {
