@@ -308,6 +308,7 @@ export async function render() {
     section('about', t('about.title'),
       h('p', { class: 'small' }, t('about.privacy')),
       h('p', { class: 'small' }, t('about.medical')),
+      h('p', { class: 'small' }, h('a', { href: 'provider' }, t('about.clinicians'))),
       h('p', { class: 'muted small' }, t('about.version', { version: VERSION }), ' · ',
         h('a', { href: SOURCE_URL, rel: 'noopener noreferrer', target: '_blank' }, t('about.source'))),
       support()),

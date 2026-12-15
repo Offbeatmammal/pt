@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0f6e78" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1d20" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Prepare pelvic floor routines and share them with patients by QR code or link. Nothing is uploaded.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="pt">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>pt for clinicians</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css">
+<script type="module" src="js/provider.js"></script>
+</head>
+<body>
+<div id="app" class="app provider" hidden>
+  <header class="topbar">
+    <h1 class="topbar-title" data-i18n="provider.title"></h1>
+  </header>
+  <main id="view" class="view" tabindex="-1"></main>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<section id="report" class="report" aria-hidden="true"></section>
+
+<noscript><p class="noscript">This page needs JavaScript. Nothing you enter is sent anywhere.</p></noscript>
+</body>
+</html>

@@ -176,7 +176,13 @@
     "remove": "Remove",
     "addStep": "Add a step",
     "saved": "Routine saved",
-    "deleteArm": "\"{name}\" will be removed; past sessions stay in your history"
+    "deleteArm": "\"{name}\" will be removed; past sessions stay in your history",
+    "helpClinician": "Each step repeats: squeeze for the 'on' seconds, then rest. Effort is a percentage of a full squeeze.",
+    "addSaved": "Add a saved step",
+    "pickTitle": "Add a saved step",
+    "patientNote": "Note for the patient (optional)",
+    "patientNotePlaceholder": "e.g. Stop if it hurts. Keep breathing during the holds.",
+    "sessions": "Sessions per day (optional)"
   },
   "player": {
     "getReady": "Get ready",
@@ -205,7 +211,9 @@
     "importMessage": "\"{name}\": {steps} steps, about {time}. It will become your current routine.",
     "importOk": "Add routine",
     "imported": "Routine added",
-    "already": "You already have this routine"
+    "already": "You already have this routine",
+    "noteIncluded": "Note included with this routine",
+    "sessions": { "one": "Suggested: once a day. Your daily goal will be set to match.", "other": "Suggested: {count} times a day. Your daily goal will be set to match." }
   },
   "history": {
     "legend": "Fluid in, then wees · leaks · bowel · exercise sessions.",
@@ -359,7 +367,8 @@
     "medical": "pt is a diary, not medical advice. If you notice blood, fever, severe pain or can't pass urine, contact your care team.",
     "version": "Version {version}",
     "source": "Source code",
-    "donate": "Support pt"
+    "donate": "Support pt",
+    "clinicians": "For physios and clinicians: prepare and share routines"
   },
   "support": {
     "title": "Supporting pt",
@@ -398,6 +407,40 @@
     "backupAgain": "It's been a week since your last backup.",
     "later": "Later",
     "now": "Back up"
+  },
+  "provider": {
+    "title": "pt for clinicians",
+    "intro": "Prepare pelvic floor routines for your patients, adjust them in the consult, then share by QR code or link. The patient scans it and adds the routine to pt on their own phone.",
+    "privacy": "Plans are kept in this browser only. The routine travels inside the link itself, so nothing is uploaded and no patient details are involved. Don't put patient names in plan names or notes.",
+    "newPlan": "New plan",
+    "editPlan": "Edit plan",
+    "plans": { "one": "Your plan", "other": "Your plans ({count})" },
+    "perDay": { "one": "once a day", "other": "{count} times a day" },
+    "share": "Share",
+    "duplicate": "Duplicate",
+    "copyName": "{name} (copy)",
+    "saved": "Plan saved",
+    "deleted": "Plan deleted",
+    "shareTitle": "Share \"{name}\"",
+    "qrLabel": "QR code for this routine",
+    "scanHelp": "Ask the patient to scan this with their phone camera and tap the link. pt opens and offers to add the routine.",
+    "copyLink": "Copy link",
+    "shareLink": "Share link…",
+    "copyFailed": "Couldn't copy the link.",
+    "print": "Print handout",
+    "privacyLink": "The link contains only the plan's name, steps and note.",
+    "handoutScan": "Add this routine to pt",
+    "handoutHow": "Scan the code with your phone camera, tap the link, then tap Add routine. If you haven't used pt before, it opens in your browser; you can add it to your home screen from there.",
+    "handoutPrivacy": "pt keeps everything on your phone. No account, no tracking.",
+    "library": "Plan library",
+    "libraryHelp": "Export your plans to a file to move them to another device or share them with colleagues. Importing adds the plans in a file to these.",
+    "export": "Export plans",
+    "import": "Import plans…",
+    "imported": { "one": "Imported 1 plan", "other": "Imported {count} plans" },
+    "importFailed": "That file isn't a pt plans export.",
+    "backToApp": "Open the pt diary",
+    "handoutSessions": { "one": "Do this once a day.", "other": "Do this {count} times a day." },
+    "col": { "step": "Step" }
   },
   "daynote": {
     "title": "Notes for the day",

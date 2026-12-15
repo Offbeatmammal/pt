@@ -596,6 +596,35 @@ textarea { resize: vertical; width: 100%; }
 :root[data-night="1"] .entry-detail, :root[data-night="1"] .muted { color: var(--muted); }
 :root[data-night="1"] .ring-track { stroke: #2a2a2a; }
 
+/* Routines: notes, saved-step picker; clinician page and its QR code */
+
+.routine-note { white-space: pre-line; padding: 10px 12px; border-inline-start: 3px solid var(--accent); background: var(--surface-2); border-radius: 4px; font-size: 0.92rem; }
+div.routine-note p { margin-top: 4px; }
+.routine-steps.compact { font-size: 0.92rem; gap: 4px; }
+.step-picker { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.step-pick {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: var(--tap);
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.step-pick span { color: var(--muted); font-size: 0.85rem; }
+.app.provider { padding-bottom: 32px; max-width: 760px; }
+.plans { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.plan { display: flex; flex-direction: column; gap: 8px; }
+.qr-box { display: grid; place-items: center; padding: 8px 0; }
+.qr { width: min(78vw, 320px); height: auto; border-radius: 6px; }
+
 /* Arm → confirm (js/arm.js) */
 
 .btn.armed, .btn.quiet.armed { background: var(--danger); border-color: var(--danger); color: #fff; }
@@ -678,6 +707,11 @@ textarea { resize: vertical; width: 100%; }
   .report tr.flagged td { font-weight: 700; }
   .report-day { break-inside: avoid-page; }
   .report-daynote { margin: 0 0 6pt; white-space: pre-line; }
+  .handout h1 { font-size: 18pt; }
+  .handout-note { white-space: pre-line; border-inline-start: 2pt solid #000; padding-inline-start: 8pt; margin: 8pt 0; }
+  .handout-qr { display: flex; gap: 16pt; align-items: center; margin-top: 18pt; break-inside: avoid; }
+  .handout-qr .qr-print { width: 55mm; height: 55mm; flex: none; }
+  .handout-privacy { font-size: 9pt; color: #444; }
   .report footer { margin-top: 16pt; font-size: 8pt; color: #555; }
   @page { margin: 14mm; }
 }

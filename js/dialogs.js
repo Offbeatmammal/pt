@@ -6,9 +6,11 @@ import { t } from './i18n.js';
 export function sheet({ title, body, actions, className = '' }) {
   return new Promise((resolve) => {
     const dialog = h('dialog', { class: `sheet ${className}`, 'aria-labelledby': 'sheet-title' });
+    // Resolves once, when the dialog closes, however it was closed.
+    let result;
     const close = (value) => {
+      result = value;
       dialog.close();
-      resolve(value);
     };
     const footer = h('div', { class: 'sheet-actions' },
       actions.filter(Boolean).map((a) => h('button', {
@@ -48,7 +50,10 @@ export function sheet({ title, body, actions, className = '' }) {
       if (pressedOutside && outside(e)) close(undefined);
       pressedOutside = false;
     });
-    dialog.addEventListener('close', () => dialog.remove());
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      resolve(result);
+    });
     document.body.append(dialog);
     dialog.showModal();
   });

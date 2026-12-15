@@ -1,9 +1,10 @@
 import { h, toast } from '../dom.js';
 import { t, formatNumber, formatDate, formatTime } from '../i18n.js';
 import { icon } from '../icons.js';
-import { sheet, confirmSheet } from '../dialogs.js';
+import { sheet } from '../dialogs.js';
+import { editRoutineSheet, stepLibrary } from '../routine-editor.js';
 import { setting, saveSetting } from '../settings.js';
-import { starterRoutine, blankStep, cleanRoutine, routineSeconds, shareLink, LIMITS } from '../routine.js';
+import { starterRoutine, blankStep, routineSeconds, shareLink } from '../routine.js';
 import { playRoutine, describeStep } from '../player.js';
 import { startOfDay, dayEntries, summarise, recentDays } from '../summary.js';
 import { entryRow, emptyNote } from './shared.js';
@@ -38,12 +39,6 @@ async function saveRoutine(routine) {
   await saveSetting('activeRoutineId', routine.id);
 }
 
-function numberInput(value, min, max, onChange, label) {
-  const input = h('input', { type: 'number', inputmode: 'numeric', min, max, value, 'aria-label': label });
-  input.addEventListener('input', () => onChange(input.value));
-  return input;
-}
-
 async function removeRoutine(routine) {
   const routines = setting('routines').filter((r) => r.id !== routine.id);
   await saveSetting('routines', routines);
@@ -52,71 +47,11 @@ async function removeRoutine(routine) {
 }
 
 export async function editRoutine(original) {
-  const draft = structuredClone(original);
-  const canDelete = (setting('routines') || []).length > 1 && setting('routines').some((r) => r.id === original.id);
-  const list = h('ol', { class: 'step-editor' });
-  const nameInput = h('input', { type: 'text', id: 'r-name', maxlength: String(LIMITS.text), value: draft.name });
-  nameInput.addEventListener('input', () => { draft.name = nameInput.value; });
-
-  const redraw = () => {
-    list.replaceChildren(...draft.steps.map((step, i) => {
-      const label = h('input', { type: 'text', maxlength: String(LIMITS.text), value: step.label, placeholder: t('player.stepN', { n: i + 1 }), 'aria-label': t('editor.label') });
-      label.addEventListener('input', () => { step.label = label.value; });
-      const note = h('input', { type: 'text', maxlength: String(LIMITS.text), value: step.note, placeholder: t('editor.notePlaceholder'), 'aria-label': t('editor.note') });
-      note.addEventListener('input', () => { step.note = note.value; });
-      const move = (delta) => {
-        const j = i + delta;
-        if (j < 0 || j >= draft.steps.length) return;
-        [draft.steps[i], draft.steps[j]] = [draft.steps[j], draft.steps[i]];
-        redraw();
-      };
-      return h('li', { class: 'step-card' },
-        h('div', { class: 'step-row' }, label),
-        h('div', { class: 'step-grid' },
-          h('label', {}, h('span', {}, t('editor.reps')), numberInput(step.reps, 1, LIMITS.reps, (v) => { step.reps = v; }, t('editor.reps'))),
-          h('label', {}, h('span', {}, t('editor.on')), numberInput(step.on, 1, LIMITS.seconds, (v) => { step.on = v; }, t('editor.on'))),
-          h('label', {}, h('span', {}, t('editor.off')), numberInput(step.off, 0, LIMITS.seconds, (v) => { step.off = v; }, t('editor.off'))),
-          h('label', {}, h('span', {}, t('editor.effort')), numberInput(step.effort, 5, 100, (v) => { step.effort = v; }, t('editor.effort')))),
-        h('div', { class: 'step-row' }, note),
-        h('div', { class: 'step-tools' },
-          h('button', { type: 'button', class: 'btn small quiet', disabled: i === 0, onclick: () => move(-1) }, t('editor.up')),
-          h('button', { type: 'button', class: 'btn small quiet', disabled: i === draft.steps.length - 1, onclick: () => move(1) }, t('editor.down')),
-          h('button', {
-            type: 'button', class: 'btn small quiet danger', disabled: draft.steps.length === 1,
-            onclick: () => { draft.steps.splice(i, 1); redraw(); },
-          }, t('editor.remove'))));
-    }));
-  };
-  redraw();
-
-  const addStep = h('button', {
-    type: 'button', class: 'btn',
-    onclick: () => {
-      if (draft.steps.length >= LIMITS.steps) return;
-      draft.steps.push(blankStep());
-      redraw();
-      list.lastElementChild?.querySelector('input')?.focus();
-    },
-  }, icon('plus'), t('editor.addStep'));
-
-  const result = await sheet({
-    title: t('editor.title'),
-    className: 'sheet-tall',
-    body: [
-      h('label', { class: 'field', for: 'r-name' }, h('span', {}, t('editor.name')), nameInput),
-      h('p', { class: 'muted small' }, t('editor.help')),
-      list,
-      addStep,
-    ],
-    actions: [
-      canDelete && { label: t('common.delete'), kind: 'quiet danger', arm: t('editor.deleteArm', { name: original.name }), handler: () => removeRoutine(original) },
-      { label: t('common.cancel'), value: null },
-      {
-        label: t('common.save'),
-        kind: 'primary',
-        handler: () => cleanRoutine({ ...draft, id: original.id }),
-      },
-    ],
+  const routines = setting('routines') || [];
+  const result = await editRoutineSheet(original, {
+    canDelete: routines.length > 1 && routines.some((r) => r.id === original.id),
+    onDelete: () => removeRoutine(original),
+    library: stepLibrary(routines.filter((r) => r.id !== original.id)),
   });
   if (result && result !== 'deleted') {
     await saveRoutine(result);
@@ -142,7 +77,7 @@ async function share(routine) {
   }
 }
 
-const sameSteps = (a, b) => a.name === b.name && JSON.stringify(a.steps) === JSON.stringify(b.steps);
+const sameSteps = (a, b) => a.name === b.name && JSON.stringify(a.steps) === JSON.stringify(b.steps) && (a.note || '') === (b.note || '');
 
 export async function importSharedRoutine(routine) {
   const existing = (setting('routines') || []).find((r) => sameSteps(r, routine));
@@ -151,13 +86,23 @@ export async function importSharedRoutine(routine) {
     toast(t('share.already'));
     return true;
   }
-  const ok = await confirmSheet({
+  const ok = await sheet({
     title: t('share.importTitle'),
-    message: t('share.importMessage', { name: routine.name, steps: routine.steps.length, time: duration(routineSeconds(routine)) }),
-    ok: t('share.importOk'),
+    body: [
+      h('p', {}, t('share.importMessage', { name: routine.name, steps: routine.steps.length, time: duration(routineSeconds(routine)) })),
+      h('ol', { class: 'routine-steps' }, routine.steps.map((step, i) =>
+        h('li', {}, h('strong', {}, step.label || t('player.stepN', { n: i + 1 })), h('span', {}, describeStep(step))))),
+      routine.note && h('div', { class: 'routine-note' }, h('strong', {}, t('share.noteIncluded')), h('p', {}, routine.note)),
+      routine.sessions && h('p', { class: 'small' }, t('share.sessions', { count: routine.sessions })),
+    ],
+    actions: [
+      { label: t('common.cancel'), value: false },
+      { label: t('share.importOk'), value: true, kind: 'primary' },
+    ],
   });
   if (ok) {
     await saveRoutine(routine);
+    if (routine.sessions) await saveSetting('sessionsGoal', routine.sessions);
     toast(t('share.imported'));
   }
   return ok;
@@ -187,6 +132,7 @@ export async function render() {
       picker,
       h('h2', { class: 'routine-name' }, routine.name),
       h('p', { class: 'muted small' }, t('routine.totals', { steps: routine.steps.length, time: duration(routineSeconds(routine)) })),
+      routine.note && h('p', { class: 'routine-note' }, routine.note),
       h('ol', { class: 'routine-steps' }, routine.steps.map((step, i) =>
         h('li', {}, h('strong', {}, step.label || t('player.stepN', { n: i + 1 })), h('span', {}, describeStep(step))))),
       h('button', { type: 'button', class: 'btn primary big', onclick: () => playRoutine(routine) }, icon('play'), t('exercise.start')),

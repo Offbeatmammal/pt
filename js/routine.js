@@ -1,5 +1,7 @@
 // A routine is a list of steps. Each step repeats `reps` times: squeeze for `on` seconds, relax for `off`.
 // `effort` is a percentage of a full squeeze. `note` is free text such as "while walking".
+// A routine may also carry a note for the patient (`note`) and a suggested number of sessions a day (`sessions`),
+// usually set by a clinician on provider.html.
 
 import { t } from './i18n.js';
 import { newId } from './db.js';
@@ -9,6 +11,7 @@ export const LIMITS = {
   reps: 200,
   seconds: 300,
   text: 80,
+  note: 400,
 };
 
 export function starterRoutine() {
@@ -33,8 +36,13 @@ function int(value, min, max, fallback) {
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
 }
 
-function text(value) {
-  return String(value ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, LIMITS.text);
+function text(value, max = LIMITS.text) {
+  return String(value ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
+}
+
+// Like text(), but keeps line breaks.
+function paragraph(value) {
+  return String(value ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim().slice(0, LIMITS.note);
 }
 
 // Anything that came from outside (a share link, a backup) goes through here first.
@@ -49,7 +57,12 @@ export function cleanRoutine(raw) {
     note: text(s.note),
   }));
   if (!steps.length) return null;
-  return { id: typeof raw.id === 'string' ? raw.id.slice(0, 64) : newId(), name: text(raw.name) || t('routine.untitled'), steps };
+  const routine = { id: typeof raw.id === 'string' ? raw.id.slice(0, 64) : newId(), name: text(raw.name) || t('routine.untitled'), steps };
+  const note = paragraph(raw.note);
+  if (note) routine.note = note;
+  const sessions = int(raw.sessions, 0, 10, 0);
+  if (sessions) routine.sessions = sessions;
+  return routine;
 }
 
 export function routineSeconds(routine) {
@@ -69,23 +82,26 @@ function fromBase64Url(str) {
   return new TextDecoder().decode(Uint8Array.from(binary, (c) => c.charCodeAt(0)));
 }
 
-export function shareLink(routine) {
+export function shareLink(routine, base = location.href.split('#')[0]) {
   const compact = {
     n: routine.name,
     s: routine.steps.map((s) => [s.label, s.reps, s.on, s.off, s.effort, s.note]),
   };
-  const base = location.href.split('#')[0];
+  if (routine.note) compact.m = routine.note;
+  if (routine.sessions) compact.d = routine.sessions;
   return `${base}#routine=${toBase64Url(JSON.stringify(compact))}`;
 }
 
 export function routineFromHash(hash) {
-  const match = /^#routine=([A-Za-z0-9_-]{1,4000})$/.exec(hash);
+  const match = /^#routine=([A-Za-z0-9_-]{1,6000})$/.exec(hash);
   if (!match) return null;
   try {
     const compact = JSON.parse(fromBase64Url(match[1]));
     if (!Array.isArray(compact.s)) return null;
     return cleanRoutine({
       name: compact.n,
+      note: compact.m,
+      sessions: compact.d,
       steps: compact.s.map(([label, reps, on, off, effort, note]) => ({ label, reps, on, off, effort, note })),
     });
   } catch {
