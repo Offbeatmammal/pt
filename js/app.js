@@ -1,9 +1,9 @@
-import { h, $, $$ } from './dom.js';
+import { h, $, $$, toast } from './dom.js';
 import { initI18n, applyTranslations, t } from './i18n.js';
 import { icon } from './icons.js';
 import { loadSettings, setting, saveSetting } from './settings.js';
 import { countEntries } from './db.js';
-import { routineFromHash } from './routine.js';
+import { routineFromHash, isShareHash } from './routine.js';
 import './arm.js';
 import { watchDisplay } from './display.js';
 import * as today from './views/today.js';
@@ -146,10 +146,11 @@ function registerServiceWorker() {
 }
 
 async function handleSharedRoutine() {
-  const shared = routineFromHash(location.hash);
-  if (!/^#routine=/.test(location.hash)) return false;
+  if (!isShareHash(location.hash)) return false;
+  const shared = await routineFromHash(location.hash);
   window.history.replaceState(null, '', `${location.pathname}#exercise`);
   if (shared) await exercise.importSharedRoutine(shared);
+  else toast(t('share.unreadable'));
   return true;
 }
 

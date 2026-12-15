@@ -212,6 +212,7 @@
     "importOk": "Add routine",
     "imported": "Routine added",
     "already": "You already have this routine",
+    "unreadable": "That routine link couldn't be read. It may be cut short, or this browser may need updating.",
     "noteIncluded": "Note included with this routine",
     "sessions": { "one": "Suggested: once a day. Your daily goal will be set to match.", "other": "Suggested: {count} times a day. Your daily goal will be set to match." }
   },

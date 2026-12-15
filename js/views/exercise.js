@@ -60,7 +60,7 @@ export async function editRoutine(original) {
 }
 
 async function share(routine) {
-  const url = shareLink(routine);
+  const url = await shareLink(routine);
   if (navigator.share) {
     try {
       await navigator.share({ title: routine.name, text: t('share.text', { name: routine.name }), url });

@@ -70,41 +70,137 @@ export function routineSeconds(routine) {
 }
 
 // Share links carry the routine in the URL fragment (after #). Browsers never send the fragment to a server.
-function toBase64Url(str) {
-  const bytes = new TextEncoder().encode(str);
+// The routine is compacted, compressed (deflate, built into the browser) and encoded one of two ways:
+//   #z=<base64url>  for links that are copied, messaged or emailed;
+//   #Q:<base41>     for QR codes: only characters QR's compact alphanumeric mode can hold (0-9 A-Z $ - . / :),
+//                   which with compression makes the code about 40% smaller than plain base64.
+// Older #routine=<base64url JSON> links still open.
+
+const BASE41 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$-./:';
+const MAX_JSON = 32 * 1024;
+
+function bytesToBase64Url(bytes) {
   let binary = '';
   for (const b of bytes) binary += String.fromCharCode(b);
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function fromBase64Url(str) {
-  const binary = atob(str.replace(/-/g, '+').replace(/_/g, '/'));
-  return new TextDecoder().decode(Uint8Array.from(binary, (c) => c.charCodeAt(0)));
+function base64UrlToBytes(str) {
+  return Uint8Array.from(atob(str.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 }
 
-export function shareLink(routine, base = location.href.split('#')[0]) {
+// Two bytes become three characters (41³ > 2¹⁶); an odd last byte becomes two.
+function bytesToBase41(bytes) {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 2) {
+    if (i + 1 < bytes.length) {
+      const n = bytes[i] * 256 + bytes[i + 1];
+      out += BASE41[n % 41] + BASE41[Math.floor(n / 41) % 41] + BASE41[Math.floor(n / 1681)];
+    } else {
+      out += BASE41[bytes[i] % 41] + BASE41[Math.floor(bytes[i] / 41)];
+    }
+  }
+  return out;
+}
+
+function base41ToBytes(str) {
+  const values = [...str].map((c) => BASE41.indexOf(c));
+  if (values.includes(-1) || str.length % 3 === 1) throw new Error('bad base41');
+  const out = [];
+  for (let i = 0; i < values.length; i += 3) {
+    if (i + 2 < values.length) {
+      const n = values[i] + values[i + 1] * 41 + values[i + 2] * 1681;
+      if (n > 0xffff) throw new Error('bad base41');
+      out.push(n >> 8, n & 0xff);
+    } else {
+      const n = values[i] + values[i + 1] * 41;
+      if (n > 0xff) throw new Error('bad base41');
+      out.push(n);
+    }
+  }
+  return Uint8Array.from(out);
+}
+
+const canCompress = () => typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
+
+async function deflate(bytes) {
+  const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+// Stops reading past MAX_JSON, so a hostile link can't expand into something huge.
+async function inflate(bytes) {
+  const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > MAX_JSON) {
+      reader.cancel();
+      throw new Error('too large');
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return out;
+}
+
+function compactJson(routine) {
   const compact = {
     n: routine.name,
     s: routine.steps.map((s) => [s.label, s.reps, s.on, s.off, s.effort, s.note]),
   };
   if (routine.note) compact.m = routine.note;
   if (routine.sessions) compact.d = routine.sessions;
-  return `${base}#routine=${toBase64Url(JSON.stringify(compact))}`;
+  return new TextEncoder().encode(JSON.stringify(compact));
 }
 
-export function routineFromHash(hash) {
-  const match = /^#routine=([A-Za-z0-9_-]{1,6000})$/.exec(hash);
-  if (!match) return null;
+function fromCompact(json) {
+  const compact = JSON.parse(new TextDecoder().decode(json));
+  if (!Array.isArray(compact.s)) return null;
+  return cleanRoutine({
+    name: compact.n,
+    note: compact.m,
+    sessions: compact.d,
+    steps: compact.s.map(([label, reps, on, off, effort, note]) => ({ label, reps, on, off, effort, note })),
+  });
+}
+
+const appBase = () => location.href.split('#')[0];
+
+// For copying, messaging and email.
+export async function shareLink(routine, base = appBase()) {
+  const json = compactJson(routine);
+  if (!canCompress()) return `${base}#routine=${bytesToBase64Url(json)}`;
+  return `${base}#z=${bytesToBase64Url(await deflate(json))}`;
+}
+
+// For QR codes.
+export async function qrLink(routine, base = appBase()) {
+  if (!canCompress()) return shareLink(routine, base);
+  return `${base}#Q:${bytesToBase41(await deflate(compactJson(routine)))}`;
+}
+
+export const isShareHash = (hash) => /^#(routine=|z=|Q:)/.test(hash);
+
+// Resolves to a cleaned routine, or null if the link is damaged or can't be read on this browser.
+export async function routineFromHash(hash) {
   try {
-    const compact = JSON.parse(fromBase64Url(match[1]));
-    if (!Array.isArray(compact.s)) return null;
-    return cleanRoutine({
-      name: compact.n,
-      note: compact.m,
-      sessions: compact.d,
-      steps: compact.s.map(([label, reps, on, off, effort, note]) => ({ label, reps, on, off, effort, note })),
-    });
+    let match = /^#Q:([0-9A-Z$\-./:]{2,9000})$/.exec(hash);
+    if (match) return canCompress() ? fromCompact(await inflate(base41ToBytes(match[1]))) : null;
+    match = /^#z=([A-Za-z0-9_-]{2,8000})$/.exec(hash);
+    if (match) return canCompress() ? fromCompact(await inflate(base64UrlToBytes(match[1]))) : null;
+    match = /^#routine=([A-Za-z0-9_-]{1,8000})$/.exec(hash);
+    if (match) return fromCompact(base64UrlToBytes(match[1]));
   } catch {
     return null;
   }
+  return null;
 }

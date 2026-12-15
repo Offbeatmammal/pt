@@ -1,5 +1,7 @@
-// QR code generator (ISO/IEC 18004), byte mode, error correction level M. No dependencies, no network.
-// Returns { size, dark(x, y) }; drawing is up to the caller.
+// QR code generator (ISO/IEC 18004), error correction level M. No dependencies, no network.
+// Text is encoded in byte mode, except a trailing run of QR "alphanumeric" characters (0-9 A-Z space $ % * + - . / :),
+// which goes in alphanumeric mode at 5.5 bits a character instead of 8. pt's QR links end in such a run.
+// Returns { size, version, dark(x, y) }; drawing is up to the caller.
 
 const ECL_M = { formatBits: 0 };
 
@@ -75,17 +77,54 @@ const MASKS = [
   (x, y) => (((x + y) % 2) + ((x * y) % 3)) % 2 === 0,
 ];
 
-function encodeData(bytes) {
+const ALPHANUMERIC = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
+const MIN_ALPHANUMERIC_RUN = 12; // shorter runs don't repay a second segment's header
+
+function segments(text) {
+  let start = text.length;
+  while (start > 0 && ALPHANUMERIC.includes(text[start - 1])) start--;
+  const tail = text.slice(start);
+  const result = [];
+  if (tail.length >= MIN_ALPHANUMERIC_RUN) {
+    if (start > 0) result.push({ mode: 'byte', data: [...new TextEncoder().encode(text.slice(0, start))] });
+    result.push({ mode: 'alphanumeric', data: tail });
+  } else {
+    result.push({ mode: 'byte', data: [...new TextEncoder().encode(text)] });
+  }
+  return result;
+}
+
+function countBits(mode, ver) {
+  if (mode === 'byte') return ver <= 9 ? 8 : 16;
+  return ver <= 9 ? 9 : ver <= 26 ? 11 : 13;
+}
+
+function segmentBits(segment, ver) {
+  const n = segment.data.length;
+  const body = segment.mode === 'byte' ? n * 8 : Math.floor(n / 2) * 11 + (n % 2) * 6;
+  return 4 + countBits(segment.mode, ver) + body;
+}
+
+function encodeData(segs) {
   for (let ver = 1; ver <= 40; ver++) {
-    const countBits = ver <= 9 ? 8 : 16;
     const capacity = dataCodewords(ver) * 8;
-    if (4 + countBits + bytes.length * 8 > capacity) continue;
+    if (segs.reduce((sum, seg) => sum + segmentBits(seg, ver), 0) > capacity) continue;
 
     const bits = [];
     const put = (value, length) => { for (let i = length - 1; i >= 0; i--) bits.push((value >>> i) & 1); };
-    put(0b0100, 4);
-    put(bytes.length, countBits);
-    for (const b of bytes) put(b, 8);
+    for (const seg of segs) {
+      if (seg.mode === 'byte') {
+        put(0b0100, 4);
+        put(seg.data.length, countBits('byte', ver));
+        for (const b of seg.data) put(b, 8);
+      } else {
+        put(0b0010, 4);
+        put(seg.data.length, countBits('alphanumeric', ver));
+        const values = [...seg.data].map((c) => ALPHANUMERIC.indexOf(c));
+        for (let i = 0; i + 1 < values.length; i += 2) put(values[i] * 45 + values[i + 1], 11);
+        if (values.length % 2) put(values[values.length - 1], 6);
+      }
+    }
     put(0, Math.min(4, capacity - bits.length));
     put(0, (8 - (bits.length % 8)) % 8);
     for (let pad = 0xec; bits.length < capacity; pad ^= 0xec ^ 0x11) put(pad, 8);
@@ -255,7 +294,7 @@ class Grid {
 }
 
 export function qrCode(text) {
-  const { ver, codewords } = encodeData([...new TextEncoder().encode(text)]);
+  const { ver, codewords } = encodeData(segments(text));
   const all = addErrorCorrection(ver, codewords);
 
   let best = null;

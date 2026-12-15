@@ -9,7 +9,7 @@ import { sheet } from './dialogs.js';
 import { getValue, setValue } from './db.js';
 import { loadSettings, setting } from './settings.js';
 import { watchDisplay } from './display.js';
-import { starterRoutine, blankStep, cleanRoutine, routineSeconds, shareLink } from './routine.js';
+import { starterRoutine, blankStep, cleanRoutine, routineSeconds, shareLink, qrLink } from './routine.js';
 import { editRoutineSheet, stepLibrary } from './routine-editor.js';
 import { describeStep } from './player.js';
 import { qrCode } from './qr.js';
@@ -111,7 +111,7 @@ function printHandout(plan, url) {
 }
 
 async function share(plan) {
-  const url = shareLink(plan, APP_URL);
+  const [url, qrUrl] = await Promise.all([shareLink(plan, APP_URL), qrLink(plan, APP_URL)]);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
@@ -131,12 +131,12 @@ async function share(plan) {
     title: t('provider.shareTitle', { name: plan.name }),
     className: 'sheet-tall sheet-share',
     body: [
-      h('div', { class: 'qr-box' }, qrSvg(url)),
+      h('div', { class: 'qr-box' }, qrSvg(qrUrl)),
       h('p', { class: 'small center' }, t('provider.scanHelp')),
       h('div', { class: 'button-column' },
         h('button', { type: 'button', class: 'btn', onclick: copy }, t('provider.copyLink')),
         navigator.share && h('button', { type: 'button', class: 'btn', onclick: systemShare }, icon('share'), t('provider.shareLink')),
-        h('button', { type: 'button', class: 'btn', onclick: () => printHandout(plan, url) }, t('provider.print'))),
+        h('button', { type: 'button', class: 'btn', onclick: () => printHandout(plan, qrUrl) }, t('provider.print'))),
       h('p', { class: 'muted small' }, t('provider.privacyLink')),
     ],
     actions: [{ label: t('common.done'), value: true, kind: 'primary' }],
