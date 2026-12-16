@@ -10,6 +10,7 @@ const DEFAULTS = {
   drinkTimes: ['10:00', '12:00', '14:00', '16:00'],
   routines: null,             // filled with the starter routine on first run
   activeRoutineId: null,
+  recentVoidMl: [],           // the two most recent measured wee volumes, newest first
   lastDrink: null,           // { kind, ml }; until the first drink, a cup in the user's units
   lastBackupAt: null,
   backupNudgeSnoozedAt: null,

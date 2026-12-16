@@ -45,7 +45,9 @@
       "label": "How much? (if you measured)",
       "notMeasured": "Not measured",
       "other": "Other amount",
-      "amount": "Amount ({unit})"
+      "amount": "Amount ({unit})",
+      "less": "Less",
+      "more": "More"
     },
     "urgency": { "label": "How strong was the urge?" },
     "leak": { "label": "Any leaking before you got there?" },
@@ -56,7 +58,7 @@
     "trigger": { "label": "What was happening? (optional)" },
     "bristol": { "label": "Which looks closest?" },
     "strain": { "label": "Did you need to strain?" },
-    "note": { "label": "Note (optional)" },
+    "note": { "label": "Note (optional)", "add": "Add a note" },
     "when": { "label": "When" }
   },
   "size": {

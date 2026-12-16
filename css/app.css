@@ -606,9 +606,35 @@ textarea { resize: vertical; width: 100%; }
 .time-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .time-list li { display: flex; align-items: center; gap: 2px; }
 
+/* Wee volume: recent amounts in one row, then a − / + stepper */
+.chips.chips-row { display: grid; grid-template-columns: repeat(var(--cols, 3), 1fr); }
+.chips.chips-row:has(> :nth-child(4)) { --cols: 4; }
+.chips.chips-row:has(> :nth-child(2):last-child) { --cols: 2; }
+.chips-row .chip { padding-inline: 4px; text-align: center; line-height: 1.15; }
+.add-note { align-self: flex-start; color: var(--muted); }
+:root:is([data-size="large"], [data-size="xlarge"], [data-night="1"]) .chips-row .chip { font-size: 0.86rem; }
+.stepper { display: grid; grid-template-columns: calc(var(--tap) + 12px) 1fr calc(var(--tap) + 12px); align-items: center; gap: 10px; }
+.stepper-btn {
+  min-height: calc(var(--tap) + 12px);
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.8rem;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stepper-btn:active { background: var(--accent-soft); }
+.stepper-value { text-align: center; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stepper-value.unset { color: var(--muted); font-weight: 400; }
+
 /* Larger text and night: bigger targets, two choices per row, selected choices filled and ticked */
 
-:root:is([data-size="large"], [data-size="xlarge"]) .chips:not(.chips-described) { display: grid; grid-template-columns: repeat(2, 1fr); }
+:root:is([data-size="large"], [data-size="xlarge"]) .chips:not(.chips-described, .chips-row) { display: grid; grid-template-columns: repeat(2, 1fr); }
 :root:is([data-size="large"], [data-size="xlarge"]) .chip { border-width: 2px; }
 :root:is([data-size="large"], [data-size="xlarge"], [data-night="1"]) .chip[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 :root:is([data-size="large"], [data-size="xlarge"], [data-night="1"]) .chip[aria-checked="true"] .chip-sub { color: var(--on-accent); }

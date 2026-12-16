@@ -1,6 +1,7 @@
 // What can be logged, how each form looks, and how an entry reads back as text.
 
 import { h } from './dom.js';
+import { icon } from './icons.js';
 import { t, formatList } from './i18n.js';
 import { sheet } from './dialogs.js';
 import { saveEntry, deleteEntry } from './db.js';
@@ -71,8 +72,8 @@ function fromLocalInput(value) {
   return Number.isFinite(ms) ? ms : Date.now();
 }
 
-function chipGroup({ labelledBy, options, value, onChange, optional, described }) {
-  const group = h('div', { class: `chips${described ? ' chips-described' : ''}`, role: 'radiogroup', 'aria-labelledby': labelledBy });
+function chipGroup({ labelledBy, options, value, onChange, optional, described, className = '' }) {
+  const group = h('div', { class: `chips${described ? ' chips-described' : ''} ${className}`, role: 'radiogroup', 'aria-labelledby': labelledBy });
   const render = () => {
     for (const chip of group.children) {
       const on = chip.dataset.value === String(value);
@@ -106,10 +107,98 @@ function chipGroup({ labelledBy, options, value, onChange, optional, described }
     next.click();
   });
   render();
+  group.select = (next) => {
+    value = next;
+    render();
+  };
   return group;
 }
 
+// Wee volume: "Not measured" and the two most recent amounts as buttons, then a − / + stepper to click through
+// every size. Compact enough to fit without scrolling in large text and night display.
+function stepperSizes(u) {
+  if (u === 'us') return Array.from({ length: 34 }, (_, i) => toMl(i + 1, u));
+  const sizes = [];
+  for (let ml = 25; ml <= 400; ml += 25) sizes.push(ml);
+  for (let ml = 450; ml <= 1000; ml += 50) sizes.push(ml);
+  return sizes;
+}
+
+function recentVoids(u) {
+  const recent = (setting('recentVoidMl') || []).filter((ml) => Number.isFinite(ml) && ml > 0);
+  for (const ml of voidSizes(u).filter((_, i) => i === 2 || i === 4)) if (recent.length < 2 && !recent.includes(ml)) recent.push(ml);
+  return recent.slice(0, 2);
+}
+
+function voidVolumeField(field, data, u) {
+  const labelId = `f-${field.name}`;
+  const sizes = stepperSizes(u);
+  const recent = recentVoids(u);
+  const nearest = (ml) => sizes.reduce((best, s, i) => (Math.abs(s - ml) < Math.abs(sizes[best] - ml) ? i : best), 0);
+  let index = nearest(data.ml ?? recent[0]);
+
+  const valueEl = h('output', { class: 'stepper-value', 'aria-live': 'polite', for: `${labelId}-less ${labelId}-more` });
+  const show = () => {
+    valueEl.textContent = data.ml == null ? '–' : formatVolume(data.ml, u);
+    valueEl.classList.toggle('unset', data.ml == null);
+  };
+
+  const group = chipGroup({
+    labelledBy: labelId,
+    className: 'chips-row',
+    value: data.ml == null ? 'none' : String(data.ml),
+    options: [
+      { value: 'none', label: t('field.ml.notMeasured') },
+      ...recent.map((ml) => ({ value: String(ml), label: formatVolume(ml, u) })),
+    ],
+    onChange: (value) => {
+      data.ml = value === 'none' || value == null ? null : Number(value);
+      if (data.ml != null) index = nearest(data.ml);
+      show();
+    },
+  });
+
+  const step = (delta) => {
+    index = data.ml == null ? nearest(recent[0]) : Math.min(sizes.length - 1, Math.max(0, index + delta));
+    data.ml = sizes[index];
+    group.select(recent.includes(data.ml) ? String(data.ml) : null);
+    show();
+  };
+
+  // Hold a button to run through sizes; a tap (or Enter/Space) moves one step.
+  const stepButton = (delta, id, label, text) => {
+    const button = h('button', { type: 'button', class: 'stepper-btn', id, 'aria-label': label }, text);
+    let delay = null;
+    let repeat = null;
+    let fromPointer = false;
+    const stop = () => { clearTimeout(delay); clearInterval(repeat); };
+    button.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      fromPointer = true;
+      step(delta);
+      delay = setTimeout(() => { repeat = setInterval(() => step(delta), 110); }, 450);
+    });
+    for (const type of ['pointerup', 'pointerleave', 'pointercancel']) button.addEventListener(type, stop);
+    button.addEventListener('click', () => {
+      if (fromPointer) fromPointer = false;
+      else step(delta);
+    });
+    return button;
+  };
+
+  show();
+  return [
+    h('h3', { class: 'field-label', id: labelId }, t('field.ml.label')),
+    group,
+    h('div', { class: 'stepper', role: 'group', 'aria-labelledby': labelId },
+      stepButton(-1, `${labelId}-less`, t('field.ml.less'), '−'),
+      valueEl,
+      stepButton(1, `${labelId}-more`, t('field.ml.more'), '+')),
+  ];
+}
+
 function volumeField(field, data, u) {
+  if (field.sizes === 'void') return voidVolumeField(field, data, u);
   const labelId = `f-${field.name}`;
   const sizes = field.sizes === 'drink'
     ? drinkSizes(u).map((s) => ({ value: String(s.ml), label: t(`size.${s.key}`), sub: formatVolume(s.ml, u) }))
@@ -161,6 +250,7 @@ function renderField(field, data, u) {
           labelledBy: labelId,
           optional: field.optional,
           described: field.described,
+          className: !field.described && CHOICES[field.set].length <= 4 ? 'chips-row' : '',
           value: data[field.name],
           options: CHOICES[field.set].map((value) => ({
             value,
@@ -178,10 +268,18 @@ function renderField(field, data, u) {
       return h('label', { class: 'toggle', for: labelId }, h('span', {}, t(`field.${field.name}.label`)), box);
     }
     case 'note': {
+      // Folded away behind a button until wanted, to keep the form short; open straight away if there's a note.
       const area = h('textarea', { id: labelId, rows: '2', maxlength: '500' });
       area.value = data.note || '';
       area.addEventListener('input', () => { data.note = area.value; });
-      return h('label', { class: 'field', for: labelId }, h('span', {}, t('field.note.label')), area);
+      const field = h('label', { class: 'field', for: labelId, hidden: !data.note }, h('span', {}, t('field.note.label')), area);
+      const open = h('button', {
+        type: 'button',
+        class: 'btn small quiet add-note',
+        hidden: !!data.note,
+        onclick: () => { open.hidden = true; field.hidden = false; area.focus(); },
+      }, icon('edit'), t('field.note.add'));
+      return [open, field];
     }
     default:
       return null;
@@ -222,6 +320,9 @@ export async function openEntry(type, existing) {
       if (typeof data.note === 'string') data.note = data.note.trim();
       await saveEntry(data);
       if (type === 'drink') await saveSetting('lastDrink', { kind: data.kind, ml: data.ml });
+      if (type === 'void' && data.ml) {
+        await saveSetting('recentVoidMl', [data.ml, ...(setting('recentVoidMl') || []).filter((ml) => ml !== data.ml)].slice(0, 2));
+      }
       return 'saved';
     },
   });
