@@ -145,8 +145,11 @@ p { margin: 0; }
 
 /* Today: the head (fluid, counts, note, "Today") stays put and only the list scrolls (body[data-fixed-head], set by
    app.js only when that leaves room for a few rows; otherwise the whole page scrolls as usual). */
-.today-head { display: flex; flex-direction: column; gap: 14px; }
-.today-tools { display: flex; flex-direction: column; gap: 8px; }
+.today-head { display: flex; flex-direction: column; gap: 10px; }
+.today-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.today-tools > :only-child { grid-column: 1 / -1; }
+.today-tools .btn.quick { min-height: var(--tap); padding: 6px 10px; font-size: 0.88rem; line-height: 1.2; text-align: start; justify-content: flex-start; }
+.today-tools .daynote { padding: 6px 10px; font-size: 0.88rem; align-items: center; }
 .today-head .section-title { margin-bottom: 0; }
 
 body[data-fixed-head] { overflow: hidden; }
@@ -167,7 +170,9 @@ body[data-fixed-head] .today-list {
   border-radius: var(--radius-sm);
   outline: none;
 }
-.today-head .fluid { padding: 14px 18px; }
+.today-head .fluid { padding: 12px 16px; gap: 14px; --ring: 104px; }
+.today-head .fluid-figure strong { font-size: 1.15rem; }
+.today-head .stat { padding: 8px 4px; }
 .today-head .daynote-text { -webkit-line-clamp: 1; }
 
 /* Day note */
@@ -438,7 +443,10 @@ input, select, textarea {
   padding: 10px 12px;
   min-height: var(--tap);
 }
+input, select, textarea { max-width: 100%; }
 input[type="number"] { width: 7em; }
+.field.inline > input, .field.inline > select { min-width: 0; flex: 0 1 auto; }
+.sheet-body { overflow-x: hidden; }
 textarea { resize: vertical; width: 100%; }
 
 .toggle {

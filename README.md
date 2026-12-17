@@ -6,6 +6,22 @@ pt is a web app that installs to the home screen and works offline. There are no
 
 Live at <https://pt.obm.one>.
 
+## Screenshots
+
+<table>
+<tr><td align="center" valign="top"><img src="screenshots/today.png" width="240" alt="Today"><br><sub>Today</sub></td><td align="center" valign="top"><img src="screenshots/log-wee.png" width="240" alt="Logging a wee"><br><sub>Logging a wee</sub></td><td align="center" valign="top"><img src="screenshots/log-bowel.png" width="240" alt="Bowel movements"><br><sub>Bowel movements</sub></td></tr>
+<tr><td align="center" valign="top"><img src="screenshots/exercises.png" width="240" alt="Exercises"><br><sub>Exercises</sub></td><td align="center" valign="top"><img src="screenshots/player-next.png" width="240" alt="Next exercise"><br><sub>Next exercise</sub></td><td align="center" valign="top"><img src="screenshots/player.png" width="240" alt="Guided player"><br><sub>Guided player</sub></td></tr>
+<tr><td align="center" valign="top"><img src="screenshots/player-done.png" width="240" alt="Session notes"><br><sub>Session notes</sub></td><td align="center" valign="top"><img src="screenshots/history.png" width="240" alt="History"><br><sub>History</sub></td><td align="center" valign="top"><img src="screenshots/history-day.png" width="240" alt="A day in detail"><br><sub>A day in detail</sub></td></tr>
+<tr><td align="center" valign="top"><img src="screenshots/night.png" width="240" alt="Night display"><br><sub>Night display</sub></td><td align="center" valign="top"><img src="screenshots/night-wee.png" width="240" alt="Logging at night"><br><sub>Logging at night</sub></td><td align="center" valign="top"><img src="screenshots/settings.png" width="240" alt="Reminders and backup"><br><sub>Reminders and backup</sub></td></tr>
+<tr><td align="center" valign="top"><img src="screenshots/clinician.png" width="240" alt="For clinicians"><br><sub>For clinicians</sub></td><td align="center" valign="top"><img src="screenshots/clinician-share.png" width="240" alt="Sharing a plan"><br><sub>Sharing a plan</sub></td><td align="center" valign="top"><img src="screenshots/import.png" width="240" alt="Patient adds the plan"><br><sub>Patient adds the plan</sub></td></tr>
+</table>
+
+The printable diary for the care team (also exports to Excel and CSV):
+
+<img src="screenshots/report.png" width="520" alt="Printable bladder and bowel diary">
+
+The data shown is made up. `tools/screenshots.mjs` regenerates every picture from the current code (see the comment at the top of the script for how to run it).
+
 ## Why it's built this way
 
 **Privacy first.** Health data like this (how often you wee, whether you leak, whether there's blood) is exactly the kind of information that ends up sold, leaked or used against people by insurers, employers and advertisers. pt avoids that by never having it: there are no accounts, no analytics and no server-side storage, and the app can't send your entries anywhere.
@@ -73,6 +89,7 @@ js/i18n.js              translations and number/date formatting
 js/views/               Today, Exercises, History, Settings
 locales/                translation files
 tools/check-locales.mjs checks translations
+tools/screenshots.mjs   regenerates screenshots/ (development only; needs Playwright)
 ```
 
 ## Privacy and security

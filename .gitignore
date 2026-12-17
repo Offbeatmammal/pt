@@ -7,3 +7,6 @@ deploy/
 .vscode/
 .idea/
 *.swp
+
+# Development tools (tools/screenshots.mjs uses Playwright)
+node_modules/

@@ -56,7 +56,7 @@ async function render({ keepScroll = false } = {}) {
 
 // Keep Today's head fixed and scroll only the list, unless that would leave the list too short to use
 // (small screens, large text, a banner showing): then the whole page scrolls as normal.
-const MIN_LIST_PX = 190;
+const MIN_LIST_PX = 120;
 function fitToday() {
   const body = document.body;
   body.removeAttribute('data-fixed-head');

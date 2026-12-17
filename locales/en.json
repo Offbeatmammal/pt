@@ -458,7 +458,7 @@
     "title": "Notes for the day",
     "label": "Anything worth remembering",
     "placeholder": "e.g. pad was dry this morning",
-    "add": "Add a note for today",
+    "add": "Note for today",
     "addForDay": "Add a note for this day",
     "has": "Has a note"
   },
