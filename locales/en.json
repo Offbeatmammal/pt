@@ -410,9 +410,28 @@
   },
   "welcome": {
     "text": "Welcome to pt. Everything you log stays on this device: no account, no tracking.",
-    "installIos": "To install it, tap Share, then Add to Home Screen.",
+    "howToInstall": "How to install",
     "install": "Install",
     "ok": "Got it"
+  },
+  "install": {
+    "title": "Install pt on this phone",
+    "why": "Installed, pt opens from its own icon, works offline and keeps your diary safer from the browser clearing its storage. Nothing is downloaded from an app store and nobody is told.",
+    "now": "Install pt",
+    "done": "pt is installed. Open it from your home screen.",
+    "iosTitle": "iPhone or iPad (Safari, Chrome, Edge or Firefox)",
+    "ios1": "Tap the Share button. In Safari on iOS 26 it's inside the ••• menu next to the address bar.",
+    "ios2": "Scroll down and tap Add to Home Screen.",
+    "ios3": "Leave \"Open as Web App\" switched on, then tap Add.",
+    "androidTitle": "Android (Chrome or Edge)",
+    "android1": "Tap the ⋮ menu at the top right.",
+    "android2": "Tap Add to Home screen, then Install (or Install app if that's shown instead).",
+    "samsungTitle": "Samsung Internet",
+    "samsung1": "Tap the install icon in the address bar if you see one.",
+    "samsung2": "Otherwise tap the ☰ menu, then Add page to, then Home screen.",
+    "firefoxTitle": "Firefox on Android",
+    "firefox1": "Tap the ⋮ menu, then Install (or Add to Home screen).",
+    "inAppBrowser": "If pt opened inside another app (from a messaging app or a QR scanner), these options may be missing: open it in your browser first."
   },
   "nudge": {
     "backupFirst": "Your diary is only on this phone. A backup keeps it safe.",

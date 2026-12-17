@@ -5,6 +5,7 @@ import { loadSettings, setting, saveSetting } from './settings.js';
 import { countEntries } from './db.js';
 import { routineFromHash, isShareHash } from './routine.js';
 import './arm.js';
+import * as install from './install.js';
 import { watchDisplay } from './display.js';
 import * as today from './views/today.js';
 import * as exercise from './views/exercise.js';
@@ -15,7 +16,6 @@ const VIEWS = { today, exercise, history: historyView, settings };
 const DAY = 24 * 60 * 60 * 1000;
 
 let renderToken = 0;
-let installPrompt = null;
 
 function route() {
   const [name, param] = location.hash.replace(/^#/, '').split('/');
@@ -72,14 +72,6 @@ function rerender() {
   pending = setTimeout(() => render({ keepScroll: true }), 30);
 }
 
-function isStandalone() {
-  return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-}
-
-function isIos() {
-  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-}
-
 function banner(text, actions) {
   const el = $('#banner');
   el.replaceChildren(h('p', {}, text), h('div', { class: 'banner-actions' }, actions.map((a) =>
@@ -96,11 +88,13 @@ function hideBanner() {
 async function showBanner() {
   if ($('#banner').dataset.update) return;
   if (!setting('welcomed')) {
-    const lines = [t('welcome.text')];
-    if (!isStandalone() && isIos()) lines.push(t('welcome.installIos'));
     const actions = [{ label: t('welcome.ok'), kind: 'primary', onclick: async () => { await saveSetting('welcomed', true); hideBanner(); } }];
-    if (installPrompt) actions.unshift({ label: t('welcome.install'), onclick: () => installPrompt.prompt() });
-    banner(lines.join(' '), actions);
+    if (!install.isStandalone()) {
+      actions.unshift(install.canPrompt()
+        ? { label: t('welcome.install'), onclick: () => install.prompt() }
+        : { label: t('welcome.howToInstall'), onclick: () => { location.hash = '#settings/install'; } });
+    }
+    banner(t('welcome.text'), actions);
     return;
   }
   const last = setting('lastBackupAt');
@@ -177,13 +171,12 @@ async function start() {
   window.addEventListener('resize', fitToday);
   document.addEventListener('pt:display', fitToday);
   document.addEventListener('pt:settings', rerender);
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    installPrompt = e;
+  document.addEventListener('pt:installable', () => {
     if (!setting('welcomed')) showBanner();
+    if (route().name === 'settings') rerender();
   });
 
-  if (isStandalone()) navigator.storage?.persist?.();
+  if (install.isStandalone()) navigator.storage?.persist?.();
   registerServiceWorker();
 }
 

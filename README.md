@@ -6,14 +6,26 @@ pt is a web app that installs to the home screen and works offline. There are no
 
 Live at <https://pt.obm.one>.
 
+## Installing on your phone
+
+Open <https://pt.obm.one> in your phone's browser, then:
+
+- **iPhone or iPad** (Safari, Chrome, Edge or Firefox): tap **Share** (in Safari on iOS 26 it's inside the **•••** menu next to the address bar), scroll down and tap **Add to Home Screen**, leave **Open as Web App** switched on, and tap **Add**.
+- **Android, Chrome or Edge**: tap the **⋮** menu, then **Add to Home screen**, then **Install**. Chrome may also offer an install button at the bottom of the screen.
+- **Samsung Internet**: tap the install icon in the address bar, or the **☰** menu, then **Add page to**, then **Home screen**.
+- **Firefox on Android**: tap the **⋮** menu, then **Install** (or **Add to Home screen**).
+
+pt then opens from its own icon, works offline, and is less likely to have its storage cleared by the browser. If pt opened inside another app (a messaging app or a QR scanner's preview), those menu items may be missing: open the page in the browser first. The same steps are in the app under Settings → Install pt on this phone, with the ones for your browser already open.
+
 ## Screenshots
 
 <table>
 <tr><td align="center" valign="top"><img src="screenshots/today.png" width="240" alt="Today"><br><sub>Today</sub></td><td align="center" valign="top"><img src="screenshots/log-wee.png" width="240" alt="Logging a wee"><br><sub>Logging a wee</sub></td><td align="center" valign="top"><img src="screenshots/log-bowel.png" width="240" alt="Bowel movements"><br><sub>Bowel movements</sub></td></tr>
 <tr><td align="center" valign="top"><img src="screenshots/exercises.png" width="240" alt="Exercises"><br><sub>Exercises</sub></td><td align="center" valign="top"><img src="screenshots/player-next.png" width="240" alt="Next exercise"><br><sub>Next exercise</sub></td><td align="center" valign="top"><img src="screenshots/player.png" width="240" alt="Guided player"><br><sub>Guided player</sub></td></tr>
 <tr><td align="center" valign="top"><img src="screenshots/player-done.png" width="240" alt="Session notes"><br><sub>Session notes</sub></td><td align="center" valign="top"><img src="screenshots/history.png" width="240" alt="History"><br><sub>History</sub></td><td align="center" valign="top"><img src="screenshots/history-day.png" width="240" alt="A day in detail"><br><sub>A day in detail</sub></td></tr>
-<tr><td align="center" valign="top"><img src="screenshots/night.png" width="240" alt="Night display"><br><sub>Night display</sub></td><td align="center" valign="top"><img src="screenshots/night-wee.png" width="240" alt="Logging at night"><br><sub>Logging at night</sub></td><td align="center" valign="top"><img src="screenshots/settings.png" width="240" alt="Reminders and backup"><br><sub>Reminders and backup</sub></td></tr>
+<tr><td align="center" valign="top"><img src="screenshots/install.png" width="240" alt="Installing on a phone"><br><sub>Installing on a phone</sub></td><td align="center" valign="top"><img src="screenshots/night.png" width="240" alt="Night display"><br><sub>Night display</sub></td><td align="center" valign="top"><img src="screenshots/night-wee.png" width="240" alt="Logging at night"><br><sub>Logging at night</sub></td></tr>
 <tr><td align="center" valign="top"><img src="screenshots/clinician.png" width="240" alt="For clinicians"><br><sub>For clinicians</sub></td><td align="center" valign="top"><img src="screenshots/clinician-share.png" width="240" alt="Sharing a plan"><br><sub>Sharing a plan</sub></td><td align="center" valign="top"><img src="screenshots/import.png" width="240" alt="Patient adds the plan"><br><sub>Patient adds the plan</sub></td></tr>
+<tr><td align="center" valign="top"><img src="screenshots/settings.png" width="240" alt="Reminders and backup"><br><sub>Reminders and backup</sub></td></tr>
 </table>
 
 The printable diary for the care team (also exports to Excel and CSV):

@@ -6,9 +6,10 @@
 //   npx playwright install chromium        (or set CHROME_PATH to an installed Chrome/Chromium)
 //   node tools/screenshots.mjs
 //
-// The data is invented and the clock is fixed, so the pictures come out the same on every run.
+// The data is invented and the clock is fixed, so the pictures come out the same on every run. The browser is told
+// it's on https://pt.obm.one, so links and QR codes in the pictures are the real ones; every request is answered
+// from the files in this folder and nothing goes over the network.
 
-import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,25 +19,27 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'screenshots');
 const NOW = new Date('2026-12-10T15:40:00');   // a Thursday afternoon, local time
 const PHONE = { width: 390, height: 844 };
+const SITE = 'https://pt.obm.one';
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
 
 const TYPES = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
 };
 
-function serve() {
-  const server = createServer(async (req, res) => {
-    let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+// Answer every request for the site from the files in this folder.
+async function offline(context) {
+  await context.route(`${SITE}/**`, async (route) => {
+    let path = decodeURIComponent(new URL(route.request().url()).pathname);
     if (path.endsWith('/')) path += 'index.html';
     try {
-      const body = await readFile(join(ROOT, path));
-      res.writeHead(200, { 'Content-Type': TYPES[extname(path)] || 'application/octet-stream' });
-      res.end(body);
+      await route.fulfill({ status: 200, contentType: TYPES[extname(path)] || 'application/octet-stream', body: await readFile(join(ROOT, path)) });
     } catch {
-      res.writeHead(404).end();
+      await route.fulfill({ status: 404, body: '' });
     }
   });
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
+  await context.route((url) => !url.href.startsWith(SITE), (route) => route.abort());
+  return context;
 }
 
 // A plausible week: drinks, wees (mostly measured), the odd leak, bowel movements, exercise sessions, day notes.
@@ -92,14 +95,14 @@ function week() {
   return entries;
 }
 
-async function phone(browser, base, { night = false } = {}) {
-  const context = await browser.newContext({
-    viewport: PHONE, deviceScaleFactor: 2, locale: 'en-AU', timezoneId: 'Australia/Melbourne',
-    colorScheme: night ? 'dark' : 'light', hasTouch: true, isMobile: true,
-  });
+async function phone(browser, { night = false } = {}) {
+  const context = await offline(await browser.newContext({
+    viewport: PHONE, deviceScaleFactor: 2, locale: 'en-AU', timezoneId: 'Australia/Melbourne', userAgent: IPHONE,
+    colorScheme: night ? 'dark' : 'light', hasTouch: true, isMobile: true, serviceWorkers: 'block',
+  }));
   const page = await context.newPage();
   await page.clock.install({ time: NOW });
-  await page.goto(`${base}/`);
+  await page.goto(`${SITE}/`);
   await page.waitForSelector('.dock');
   return { context, page };
 }
@@ -130,13 +133,11 @@ async function shot(page, name, caption, options = {}) {
 
 async function main() {
   await mkdir(OUT, { recursive: true });
-  const server = await serve();
-  const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
   const entries = week();
 
   // Patient app
-  const { context, page } = await phone(browser, base);
+  const { context, page } = await phone(browser);
   await seed(page, entries);
   await shot(page, 'today', 'Today: fluid towards the daily goal, counts, and everything logged so far');
 
@@ -180,7 +181,8 @@ async function main() {
   await shot(page, 'history-day', 'One day in detail, with its day note');
 
   await page.click('.tab[data-view="settings"]');
-  await page.waitForSelector('#settings-backup');
+  await page.waitForSelector('#settings-install');
+  await shot(page, 'install', 'Installing to the home screen, with the steps for this phone\'s browser');
   await page.evaluate(() => document.getElementById('settings-reminders').scrollIntoView());
   await shot(page, 'settings', 'Reminders for the phone\'s own calendar, and passphrase-locked backups');
 
@@ -198,7 +200,7 @@ async function main() {
   await context.close();
 
   // Night display
-  const night = await phone(browser, base, { night: true });
+  const night = await phone(browser, { night: true });
   await seed(night.page, entries, { nightDisplay: 'always' });
   await shot(night.page, 'night', 'Night display: dark, high contrast and larger, for 3am without glasses');
   await night.page.click('.dock-btn.type-void');
@@ -208,10 +210,12 @@ async function main() {
   await night.context.close();
 
   // Clinician page
-  const clinic = await browser.newContext({ viewport: { width: 430, height: 900 }, deviceScaleFactor: 2, locale: 'en-AU', timezoneId: 'Australia/Melbourne' });
+  const clinic = await offline(await browser.newContext({
+    viewport: { width: 430, height: 900 }, deviceScaleFactor: 2, locale: 'en-AU', timezoneId: 'Australia/Melbourne', serviceWorkers: 'block',
+  }));
   const cp = await clinic.newPage();
   await cp.clock.install({ time: NOW });
-  await cp.goto(`${base}/provider/`);
+  await cp.goto(`${SITE}/provider/`);
   await cp.waitForSelector('.plan');
   await cp.evaluate(async () => {
     const db = await import('/js/db.js');
@@ -241,7 +245,7 @@ async function main() {
   });
   await clinic.close();
 
-  const patient = await phone(browser, base);
+  const patient = await phone(browser);
   await seed(patient.page, entries);
   await patient.page.goto(link);
   await patient.page.waitForSelector('dialog[open]');
@@ -249,7 +253,6 @@ async function main() {
   await patient.context.close();
 
   await browser.close();
-  server.close();
   console.log(`\n${shots.length} screenshots in screenshots/`);
 }
 

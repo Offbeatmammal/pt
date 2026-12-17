@@ -10,10 +10,34 @@ import * as backup from '../backup.js';
 import { entriesForRange, shareCsv, shareXlsx, printReport } from '../export.js';
 import { eraseEverything, countEntries } from '../db.js';
 import { VERSION, SOURCE_URL, DONATE_URL, BITCOIN_ADDRESS } from '../config.js';
+import * as install from '../install.js';
 
 export const title = () => t('nav.settings');
 
 let reportDays = 14;
+
+// Steps to add pt to the home screen, per browser; the one for this device starts open.
+function installSection() {
+  if (install.isStandalone()) return null;
+  const mine = install.platform();
+  const guides = [
+    ['ios', 'install.iosTitle', ['install.ios1', 'install.ios2', 'install.ios3']],
+    ['android', 'install.androidTitle', ['install.android1', 'install.android2']],
+    ['samsung', 'install.samsungTitle', ['install.samsung1', 'install.samsung2']],
+    ['firefox', 'install.firefoxTitle', ['install.firefox1']],
+  ];
+  return section('install', t('install.title'),
+    h('p', { class: 'small' }, t('install.why')),
+    install.canPrompt() && h('button', {
+      type: 'button',
+      class: 'btn primary',
+      onclick: async () => { if (await install.prompt()) toast(t('install.done')); },
+    }, t('install.now')),
+    guides.map(([id, title, steps]) => h('details', { class: 'install-guide', open: id === mine },
+      h('summary', {}, t(title)),
+      h('ol', {}, steps.map((key) => h('li', {}, t(key)))))),
+    h('p', { class: 'muted small' }, t('install.inAppBrowser')));
+}
 
 function support() {
   if (!DONATE_URL && !BITCOIN_ADDRESS) return null;
@@ -238,6 +262,7 @@ export async function render() {
   const last = setting('lastBackupAt');
 
   return [
+    installSection(),
     section('display', t('settings.display'),
       select('s-units', t('settings.units'), [
         ['auto', t('settings.unitsAuto', { detected: autoUnits })],
