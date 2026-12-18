@@ -409,7 +409,10 @@
     "drinkDescription": "A glass of water helps. Log it in pt: {url}"
   },
   "welcome": {
-    "text": "Welcome to pt. Everything you log stays on this device: no account, no tracking.",
+    "title": "Welcome to pt",
+    "what": "pt is a free, private diary for recovery after prostate surgery. Log drinks, wees, leaks and bowel movements in a tap or two, follow your pelvic floor exercises with a guided timer, and print a diary to share with your care team.",
+    "text": "Everything you log stays on this phone: no account, no tracking, nothing uploaded.",
+    "more": "More about pt",
     "howToInstall": "How to install",
     "install": "Install",
     "ok": "Got it"

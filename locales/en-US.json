@@ -6,10 +6,15 @@
     "void": "Pee"
   },
   "entry": {
-    "void": { "new": "Log a pee", "edit": "Edit pee" }
+    "void": {
+      "new": "Log a pee",
+      "edit": "Edit pee"
+    }
   },
   "choice": {
-    "drink": { "soda": "Soda" }
+    "drink": {
+      "soda": "Soda"
+    }
   },
   "today": {
     "wees": "Pees"
@@ -23,5 +28,8 @@
       "wees": "Pees",
       "night": "Pees midnight–6am"
     }
+  },
+  "welcome": {
+    "what": "pt is a free, private diary for recovery after prostate surgery. Log drinks, pees, leaks and bowel movements in a tap or two, follow your pelvic floor exercises with a guided timer, and print a diary to share with your care team."
   }
 }

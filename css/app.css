@@ -728,7 +728,8 @@ div.routine-note p { margin-top: 4px; }
   gap: 8px;
   font-size: 0.92rem;
 }
-.banner-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.banner-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.banner p strong { font-size: 1.05rem; }
 
 .toast {
   position: fixed;

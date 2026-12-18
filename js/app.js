@@ -6,6 +6,7 @@ import { countEntries } from './db.js';
 import { routineFromHash, isShareHash } from './routine.js';
 import './arm.js';
 import * as install from './install.js';
+import { SOURCE_URL } from './config.js';
 import { watchDisplay } from './display.js';
 import * as today from './views/today.js';
 import * as exercise from './views/exercise.js';
@@ -72,9 +73,10 @@ function rerender() {
   pending = setTimeout(() => render({ keepScroll: true }), 30);
 }
 
+// text: a string, or an array of paragraphs (strings or nodes).
 function banner(text, actions) {
   const el = $('#banner');
-  el.replaceChildren(h('p', {}, text), h('div', { class: 'banner-actions' }, actions.map((a) =>
+  el.replaceChildren(...[text].flat().map((p) => h('p', {}, p)), h('div', { class: 'banner-actions' }, actions.map((a) =>
     h('button', { type: 'button', class: `btn small ${a.kind || ''}`, onclick: a.onclick }, a.label))));
   el.hidden = false;
   fitToday();
@@ -94,7 +96,11 @@ async function showBanner() {
         ? { label: t('welcome.install'), onclick: () => install.prompt() }
         : { label: t('welcome.howToInstall'), onclick: () => { location.hash = '#settings/install'; } });
     }
-    banner(t('welcome.text'), actions);
+    banner([
+      h('strong', {}, t('welcome.title')),
+      t('welcome.what'),
+      [t('welcome.text'), ' ', h('a', { href: SOURCE_URL, target: '_blank', rel: 'noopener noreferrer' }, t('welcome.more'))],
+    ], actions);
     return;
   }
   const last = setting('lastBackupAt');

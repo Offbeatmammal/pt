@@ -1,4 +1,4 @@
-export const VERSION = '0.4.3';
+export const VERSION = '0.4.4';
 export const SOURCE_URL = 'https://github.com/offbeatmammal/pt';
 // Shown under Settings → About and privacy. Leave either empty to hide it.
 export const DONATE_URL = '';

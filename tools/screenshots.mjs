@@ -136,6 +136,11 @@ async function main() {
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
   const entries = week();
 
+  // First visit: nothing logged yet, the welcome banner showing
+  const first = await phone(browser);
+  await shot(first.page, 'welcome', 'A first visit: what pt is, how to install it, and a link to learn more');
+  await first.context.close();
+
   // Patient app
   const { context, page } = await phone(browser);
   await seed(page, entries);

@@ -27,6 +27,8 @@ function installSection() {
     ['firefox', 'install.firefoxTitle', ['install.firefox1']],
   ];
   return section('install', t('install.title'),
+    h('p', { class: 'small' }, t('welcome.what'), ' ',
+      h('a', { href: SOURCE_URL, target: '_blank', rel: 'noopener noreferrer' }, t('welcome.more'))),
     h('p', { class: 'small' }, t('install.why')),
     install.canPrompt() && h('button', {
       type: 'button',
