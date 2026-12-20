@@ -5,8 +5,10 @@ import { units, setting } from '../settings.js';
 import { formatVolume } from '../units.js';
 import { recentDays, summarise, dayEntries, dayKey, addDays, startOfDay, splitNote } from '../summary.js';
 import { entryRow, emptyNote, dayNoteCard } from './shared.js';
+import { trendsSection } from '../trends.js';
 
 let daysShown = 14;
+let trendDays = 14;
 
 export const title = () => t('nav.history');
 
@@ -65,7 +67,10 @@ async function listView() {
           note ? h('span', { class: 'day-note-mark', title: t('daynote.has') }, icon('edit')) : null,
           s.flagged ? h('span', { class: 'entry-flag', title: t('entry.flagged') }, icon('flag')) : null)));
   });
+  const trends = await trendsSection(trendDays, u, (n) => { trendDays = n; document.dispatchEvent(new CustomEvent('pt:data')); });
   return [
+    trends,
+    h('h2', { class: 'section-title', id: 'h-byday' }, t('history.byDay')),
     h('p', { class: 'muted small' }, t('history.legend')),
     h('ul', { class: 'days' }, rows),
     h('button', { type: 'button', class: 'btn', onclick: () => { daysShown += 14; document.dispatchEvent(new CustomEvent('pt:data')); } }, t('history.more')),

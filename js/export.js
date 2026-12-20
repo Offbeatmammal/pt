@@ -9,6 +9,7 @@ import { describe } from './entries.js';
 import { entriesBetween } from './db.js';
 import { startOfDay, addDays, dayKey, summarise, splitNote } from './summary.js';
 import { zip } from './zip.js';
+import { dayStats } from './trends.js';
 
 export async function entriesForRange(days) {
   const today = startOfDay();
@@ -110,12 +111,20 @@ function dailyTable(entries, u) {
     t('report.daily.bowel'),
     t('report.daily.sessions'),
     t('report.daily.flagged'),
+    t('report.daily.gap'),
+    t('report.daily.meanVolume', { unit: unitSymbol(u) }),
+    t('report.daily.maxVolume', { unit: unitSymbol(u) }),
     t('report.daily.note'),
   ];
   const body = [...days.entries()].map(([key, list]) => {
     const { note, items } = splitNote(list);
     const s = summarise(items);
-    return [key, fromMl(s.fluidMl, u), s.voids, fromMl(s.voidMl, u), s.night, s.leaks, s.pads, s.bowel, s.sessions, s.flagged, note ? safeCell(note.note) : ''];
+    const v = dayStats(items);
+    return [key, fromMl(s.fluidMl, u), s.voids, fromMl(s.voidMl, u), s.night, s.leaks, s.pads, s.bowel, s.sessions, s.flagged,
+      v.meanGap == null ? '' : Math.round(v.meanGap),
+      v.meanVolume == null ? '' : fromMl(Math.round(v.meanVolume), u),
+      v.maxVolume == null ? '' : fromMl(v.maxVolume, u),
+      note ? safeCell(note.note) : ''];
   });
   return [head, ...body];
 }

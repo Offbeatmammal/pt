@@ -65,18 +65,24 @@ function week() {
       if (rnd(10) === 0) return;
       add({ type: 'drink', t: at(day, hh, mm + rnd(10)), kind, ml: ml + 25 * rnd(3) });
     });
-    [[2, 40], [6, 35], [9, 20], [11, 50], [14, 30], [17, 10], [19, 45], [22, 15]].forEach(([hh, mm], i) => {
-      if (hh < 6 && day % 2 === 0) return;
+    // Recovery over the fortnight: fewer, larger wees, fewer leaks and night-time trips.
+    const better = (13 - day) / 13;
+    if (better < 0.6 || day % 3 === 0) add({ type: 'void', t: at(day, 2, 30 + rnd(30)), ml: 150 + 25 * rnd(3), urgency: 'some', leak: 'none', discomfort: 'none', blood: false, note: '' });
+    const count = 10 - Math.round(3.5 * better);
+    for (let i = 0; i < count; i++) {
+      const minute = 6 * 60 + 35 + Math.round((i * (15 * 60 + 20)) / (count - 1)) + rnd(25) - 12;
       add({
-        type: 'void', t: at(day, hh, mm + rnd(15)),
-        ml: i === 5 && day % 3 === 0 ? null : 150 + 25 * rnd(7),
-        urgency: i === 1 ? 'some' : rnd(5) === 0 ? 'strong' : 'none',
-        leak: rnd(6) === 0 ? 'drops' : 'none',
-        discomfort: day > 5 && i === 1 ? 'mild' : 'none',
+        type: 'void', t: at(day, Math.floor(minute / 60), minute % 60),
+        ml: rnd(7) === 0 ? null : 125 + 25 * Math.round(4 * better) + 25 * rnd(4),
+        urgency: i === 0 ? 'some' : rnd(better > 0.5 ? 8 : 4) === 0 ? 'strong' : 'none',
+        leak: rnd(better > 0.6 ? 14 : 5) === 0 ? 'drops' : 'none',
+        discomfort: day > 10 && i === 0 ? 'mild' : 'none',
         blood: false, note: '',
       });
-    });
-    if (day % 2 === 1) add({ type: 'leak', t: at(day, 16, 5 + rnd(20)), amount: 'drops', pad: day === 1, trigger: day === 1 ? 'walking' : 'cough', note: '' });
+    }
+    if (better < 0.5 ? day % 2 === 1 : day % 4 === 1) {
+      add({ type: 'leak', t: at(day, 16, 5 + rnd(20)), amount: 'drops', pad: day === 1, trigger: day === 1 ? 'walking' : 'cough', note: '' });
+    }
     if (day % 5 !== 4) add({ type: 'bowel', t: at(day, 7, 40 + rnd(15)), bristol: String([4, 3, 4, 5, 4][day % 5]), strain: day > 5 ? 'some' : 'none', discomfort: 'none', blood: false, note: '' });
     [[8, 40], [13, 15], [19, 10]].forEach(([hh, mm], i) => {
       if (day === 2 && i === 2) return;
@@ -179,7 +185,9 @@ async function main() {
   await page.click('.player-done .btn');
 
   await page.click('.tab[data-view="history"]');
-  await page.waitForSelector('.days');
+  await page.waitForSelector('.trends');
+  await shot(page, 'progress', 'How things are changing: time between wees, amount per wee and leaks, with 7-day averages');
+  await page.evaluate(() => document.getElementById('h-byday')?.scrollIntoView() ?? document.querySelector('.days').scrollIntoView());
   await shot(page, 'history', 'History: a line per day, with notes and anything worth flagging marked');
   await page.click('.day-row >> nth=1');
   await page.waitForSelector('.figures');

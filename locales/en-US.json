@@ -26,10 +26,23 @@
   "report": {
     "daily": {
       "wees": "Pees",
-      "night": "Pees midnight–6am"
+      "night": "Pees midnight–6am",
+      "gap": "Average daytime gap between pees (minutes)",
+      "meanVolume": "Average amount per pee ({unit})",
+      "maxVolume": "Largest pee ({unit})"
     }
   },
   "welcome": {
     "what": "pt is a free, private diary for recovery after prostate surgery. Log drinks, pees, leaks and bowel movements in a tap or two, follow your pelvic floor exercises with a guided timer, and print a diary to share with your care team."
+  },
+  "trends": {
+    "notYet": "Keep logging your pees: these charts fill in after a few days.",
+    "gap": "Time between pees (daytime)",
+    "gapEmpty": "Shows once there are a few days with two or more daytime pees.",
+    "volume": "Amount per pee",
+    "volumeEmpty": "Shows once a few pees have been measured.",
+    "volumeDetail": "Average of measured pees this week. Largest: {max}.",
+    "night": "Pees between midnight and 6am: {n} a night.",
+    "explain": "Bars are each day; the line is the 7-day average. As control returns, gaps usually get longer and each pee larger. Every recovery is different, so your physio or care team are the best people to discuss these with."
   }
 }

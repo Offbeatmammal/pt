@@ -607,6 +607,23 @@ textarea { resize: vertical; width: 100%; }
 .figures dt { font-size: 0.72rem; color: var(--muted); }
 .figures dd { margin: 0; font-weight: 650; }
 
+/* Trends (History) */
+
+.trends { display: flex; flex-direction: column; gap: 12px; }
+.trends .section-title { margin-bottom: 0; }
+.trend-range { margin-bottom: 2px; }
+.trend { display: flex; flex-direction: column; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+.trend-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; }
+.trend-head h3 { font-size: 0.95rem; font-weight: 600; flex: 1 1 11em; }
+.trend-value { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.trend-delta { margin-inline-start: 8px; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.trend-delta.good { color: var(--good); }
+.trend-chart { width: 100%; height: 72px; display: block; }
+.trend-bar { fill: var(--accent-soft); }
+.trend-line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.trend-empty { padding: 6px 0; }
+:root[data-night="1"] .trend-bar { fill: #2b5a60; }
+
 /* Settings */
 
 .settings-section { display: flex; flex-direction: column; gap: 10px; }
