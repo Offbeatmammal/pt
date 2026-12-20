@@ -177,6 +177,9 @@ async function main() {
   await page.click('.player-intro .btn');
   await page.clock.runFor(36000);
   await shot(page, 'player', 'The guided player: squeeze and relax cues, progress through the exercise and the routine');
+  await page.setViewportSize({ width: PHONE.height, height: PHONE.width });
+  await shot(page, 'player-landscape', 'Sideways, for a phone on a stand: the circle on one side, the buttons on the other');
+  await page.setViewportSize(PHONE);
   await page.keyboard.press('Escape');
   await page.click('.player .btn:has-text("Finish")');
   await page.waitForSelector('#player-notes');

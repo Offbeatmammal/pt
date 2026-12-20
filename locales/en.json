@@ -130,7 +130,7 @@
     "sameAgain": "Same again: {amount} {kind}",
     "logged": "Logged {what}",
     "recent": "Today",
-    "empty": "Tap a button below to log something. It only takes a second.",
+    "empty": "Tap one of the buttons to log something. It only takes a second.",
     "logLabel": "Log"
   },
   "routine": {

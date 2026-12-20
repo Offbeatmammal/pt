@@ -6,7 +6,7 @@
   "start_url": "./#today",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#f4f8f8",
   "theme_color": "#0f6e78",
   "categories": ["health", "medical", "lifestyle"],

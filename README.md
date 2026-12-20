@@ -28,6 +28,10 @@ pt then opens from its own icon, works offline, and is less likely to have its s
 <tr><td align="center" valign="top"><img src="screenshots/player-done.png" width="240" alt="Session notes"><br><sub>Session notes</sub></td><td align="center" valign="top"><img src="screenshots/welcome.png" width="240" alt="First visit"><br><sub>First visit</sub></td><td align="center" valign="top"><img src="screenshots/settings.png" width="240" alt="Reminders and backup"><br><sub>Reminders and backup</sub></td></tr>
 </table>
 
+Turned sideways, for a phone on a stand during exercises:
+
+<img src="screenshots/player-landscape.png" width="520" alt="The exercise player in landscape">
+
 The printable diary for the care team (also exports to Excel and CSV):
 
 <img src="screenshots/report.png" width="520" alt="Printable bladder and bowel diary">
@@ -54,7 +58,7 @@ Sharing pt with a physio, a continence nurse or a support group helps just as mu
 
 - **Today**: progress towards a daily fluid goal, counts for the day, one-tap "same again" for the last drink.
 - **Logging**: drinks (type and size, with metric or US presets), wees (volume if measured, urge, leaking, discomfort, blood), leaks (amount, pad change, trigger) and bowel movements (Bristol stool scale, strain, discomfort, blood).
-- **Exercises**: routines made of steps (reps × seconds on / seconds rest, effort, note). A full-screen player gives squeeze/relax cues with sound and vibration and keeps the screen awake. Routines can be shared as a link; the routine travels in the URL fragment, which browsers never send to a server.
+- **Exercises**: routines made of steps (reps × seconds on / seconds rest, effort, note). A full-screen player gives squeeze/relax cues with sound and vibration and keeps the screen awake. It works upright or sideways, so the phone can sit on a stand. Routines can be shared as a link; the routine travels in the URL fragment, which browsers never send to a server.
 - **Reminders** (optional): an `.ics` file of daily reminders for the phone's own calendar. No push service is involved.
 - **Progress**: how the daytime gap between wees, the amount per wee and leaks are changing, as daily values with a 7-day average and this week compared with the last.
 - **Reports**: a printable diary (save as PDF from the print dialog), an Excel workbook and a CSV file, all generated on the device.
