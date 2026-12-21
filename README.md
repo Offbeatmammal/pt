@@ -62,7 +62,7 @@ Sharing pt with a physio, a continence nurse or a support group helps just as mu
 - **Reminders** (optional): an `.ics` file of daily reminders for the phone's own calendar. No push service is involved.
 - **Progress**: how the daytime gap between wees, the amount per wee and leaks are changing, as daily values with a 7-day average and this week compared with the last.
 - **Reports**: a printable diary (save as PDF from the print dialog), an Excel workbook and a CSV file, all generated on the device.
-- **Backups**: encrypted with a passphrase (AES-256-GCM, PBKDF2-SHA-256, 600,000 iterations) and saved wherever the user chooses: iCloud Drive, OneDrive, Dropbox, Google Drive through the share sheet, or a linked file on desktop Chrome/Edge that updates in one tap.
+- **Backups**: encrypted with a passphrase (AES-256-GCM, PBKDF2-SHA-256, 600,000 iterations) and saved wherever the user chooses: iCloud Drive, OneDrive, Dropbox, Google Drive through the share sheet, or a linked file on desktop Chrome/Edge that updates in one tap. The device can remember the key (as a non-extractable WebCrypto key, never the passphrase itself) so later backups don't ask for it; restoring on another device still needs the passphrase.
 - **Local defaults**: units follow the device's region (US customary in the US, metric elsewhere) and can be changed. All text is in translation files.
 
 ## For physios and clinicians

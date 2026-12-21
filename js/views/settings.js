@@ -140,11 +140,38 @@ async function addToCalendar() {
   await offerFile(blob, 'pt-reminders.ics', t('ics.calendarName'));
 }
 
+const lockChanged = () => document.dispatchEvent(new CustomEvent('pt:settings', { detail: { key: 'backupKey' } }));
+
+// The remembered key if there is one; otherwise asks for a passphrase (offering to remember it).
+async function getLock(title, message) {
+  const saved = await backup.savedLock();
+  if (saved) return saved;
+  return askLock(title, message);
+}
+
+async function askLock(title, message) {
+  const answer = await passphraseSheet({ title, message, confirm: true, remember: true });
+  if (!answer) return null;
+  const lock = await backup.makeLock(answer.passphrase, { remember: answer.remember });
+  lockChanged();
+  return lock;
+}
+
+async function changePassphrase() {
+  await askLock(t('backup.changeTitle'), t('backup.changeMessage'));
+}
+
+async function forgetPassphrase() {
+  await backup.forgetLock();
+  lockChanged();
+  toast(t('backup.forgotten'));
+}
+
 async function doBackup(link) {
-  const pass = await passphraseSheet({ title: t('backup.saveTitle'), message: t('backup.saveMessage'), confirm: true });
-  if (!pass) return;
+  const lock = await getLock(t('backup.saveTitle'), t('backup.saveMessage'));
+  if (!lock) return;
   try {
-    const result = await backup.saveBackup(pass, { link });
+    const result = await backup.saveBackup(lock, { link });
     if (result === 'saved' || result === 'shared' || result === 'downloaded') toast(t('backup.saved'));
   } catch (err) {
     toast(t('backup.failed'));
@@ -153,10 +180,10 @@ async function doBackup(link) {
 }
 
 async function doUpdateLinked() {
-  const pass = await passphraseSheet({ title: t('backup.updateTitle'), message: t('backup.updateMessage'), confirm: true });
-  if (!pass) return;
+  const lock = await getLock(t('backup.updateTitle'), t('backup.updateMessage'));
+  if (!lock) return;
   try {
-    const result = await backup.updateLinkedFile(pass);
+    const result = await backup.updateLinkedFile(lock);
     if (result === 'saved') toast(t('backup.saved'));
   } catch (err) {
     toast(t('backup.failed'));
@@ -183,8 +210,8 @@ async function doRestore() {
     toast(t(`backup.error.${err.code || 'notBackup'}`));
     return;
   }
-  let data;
-  for (;;) {
+  let data = await backup.decryptWithSaved(envelope);
+  while (!data) {
     const pass = await passphraseSheet({ title: t('backup.restoreTitle'), message: t('backup.restoreMessage', { name: file.name }) });
     if (!pass) return;
     try {
@@ -261,6 +288,7 @@ export async function render() {
   const u = units();
   const autoUnits = defaultUnits() === 'us' ? t('settings.unitsUs') : t('settings.unitsMetric');
   const linked = await backup.linkedFile();
+  const remembered = !!(await backup.savedLock());
   const last = setting('lastBackupAt');
 
   return [
@@ -319,6 +347,10 @@ export async function render() {
           ? h('button', { type: 'button', class: `btn${linked ? '' : ' primary'}`, onclick: () => doBackup(true) }, t('backup.saveToFile'))
           : h('button', { type: 'button', class: 'btn primary', onclick: () => doBackup(false) }, t('backup.save')),
         h('button', { type: 'button', class: 'btn', onclick: doRestore }, t('backup.restore'))),
+      remembered && h('p', { class: 'muted small' }, t('backup.usingSaved')),
+      remembered && h('div', { class: 'button-row' },
+        h('button', { type: 'button', class: 'btn small', onclick: changePassphrase }, t('backup.changePassphrase')),
+        h('button', { type: 'button', class: 'btn small', onclick: forgetPassphrase }, t('backup.forgetPassphrase'))),
       h('p', { class: 'muted small' }, backup.canLinkFile() ? t('backup.whereDesktop') : t('backup.wherePhone'))),
 
     section('reports', t('report.sectionTitle'),

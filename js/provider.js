@@ -101,9 +101,13 @@ function printHandout(plan, url) {
         h('p', {}, t('provider.handoutHow')),
         h('p', { class: 'handout-privacy' }, t('provider.handoutPrivacy')))),
   ));
+  // Browsers name a saved PDF after the page title, so use the plan's name.
+  const title = document.title;
+  document.title = plan.name || t('provider.title');
   document.body.classList.add('printing');
   const done = () => {
     document.body.classList.remove('printing');
+    document.title = title;
     window.removeEventListener('afterprint', done);
   };
   window.addEventListener('afterprint', done);

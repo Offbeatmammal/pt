@@ -79,15 +79,19 @@ export function choiceSheet({ title, message, choices }) {
 }
 
 // Asks for a passphrase; with confirm, asks twice and requires a minimum length.
-export function passphraseSheet({ title, message, confirm = false }) {
+// With remember, adds a "remember on this device" switch (on by default) and resolves to { passphrase, remember }.
+export function passphraseSheet({ title, message, confirm = false, remember = false }) {
   const first = h('input', { type: 'password', autocomplete: confirm ? 'new-password' : 'current-password', id: 'pass1', required: true });
   const second = confirm ? h('input', { type: 'password', autocomplete: 'new-password', id: 'pass2' }) : null;
   const error = h('p', { class: 'field-error', role: 'alert' });
+  const keep = remember ? h('input', { type: 'checkbox', role: 'switch', id: 'pass-remember', checked: true }) : null;
   const body = [
     h('p', {}, message),
     h('label', { class: 'field', for: 'pass1' }, h('span', {}, t('backup.passphrase')), first),
     second && h('label', { class: 'field', for: 'pass2' }, h('span', {}, t('backup.passphraseAgain')), second),
     error,
+    keep && h('label', { class: 'toggle', for: 'pass-remember' }, h('span', {}, t('backup.remember')), keep),
+    keep && h('p', { class: 'muted small' }, t('backup.rememberHint')),
   ];
   setTimeout(() => first.focus(), 50);
   return sheet({
@@ -108,7 +112,7 @@ export function passphraseSheet({ title, message, confirm = false }) {
             return false;
           }
           if (!first.value) return false;
-          return first.value;
+          return keep ? { passphrase: first.value, remember: keep.checked } : first.value;
         },
       },
     ],

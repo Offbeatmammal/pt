@@ -1,6 +1,11 @@
 // Encrypted backups. The file is AES-256-GCM, keyed from a passphrase with PBKDF2-SHA-256.
 // The passphrase is never stored; without it the file can't be read, by anyone.
 //
+// So later backups don't need the passphrase typed again, the key made from it can be kept on this device
+// as a non-extractable CryptoKey: pt can use it to lock (and unlock) backups, but the browser won't hand the
+// key itself to anyone, pt included. Anyone holding the phone could already read the diary, so this adds
+// little; on any other device, restoring still needs the passphrase.
+//
 // Where the file goes is the user's choice:
 //  - Chrome/Edge on a computer: a save dialog; the chosen file can be remembered and updated in one tap
 //    (put it in a OneDrive/Dropbox/iCloud Drive folder and the sync client does the rest).
@@ -8,7 +13,7 @@
 //  - Elsewhere: an ordinary download.
 
 import { allEntries, importData, setValue, getValue } from './db.js';
-import { exportableSettings, saveSetting } from './settings.js';
+import { exportableSettings, saveSetting, DEVICE_ONLY } from './settings.js';
 import { offerFile } from './dom.js';
 import { dayKey } from './summary.js';
 
@@ -16,6 +21,7 @@ const FORMAT = 'pt-backup';
 const VERSION = 1;
 const ITERATIONS = 600000;
 const HANDLE_KEY = 'backupFileHandle';
+const LOCK_KEY = 'backupKey';
 
 const b64 = {
   encode(bytes) {
@@ -39,16 +45,39 @@ async function deriveKey(passphrase, salt, iterations) {
   );
 }
 
-export async function encrypt(data, passphrase) {
+// A lock is a derived key plus the salt and iteration count needed to derive it again from the passphrase.
+export async function makeLock(passphrase, { remember = false } = {}) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
+  const lock = { key: await deriveKey(passphrase, salt, ITERATIONS), salt, iterations: ITERATIONS };
+  if (remember) {
+    try {
+      await setValue(LOCK_KEY, lock);
+    } catch {
+      // A browser that can't store keys just asks for the passphrase each time.
+    }
+  } else {
+    await forgetLock();
+  }
+  return lock;
+}
+
+export async function savedLock() {
+  const lock = await getValue(LOCK_KEY);
+  return lock && lock.key instanceof CryptoKey ? lock : null;
+}
+
+export async function forgetLock() {
+  await setValue(LOCK_KEY, null);
+}
+
+export async function encrypt(data, lock) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const key = await deriveKey(passphrase, salt, ITERATIONS);
   const plain = new TextEncoder().encode(JSON.stringify(data));
-  const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain);
+  const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, lock.key, plain);
   return JSON.stringify({
     format: FORMAT,
     version: VERSION,
-    kdf: { name: 'PBKDF2', hash: 'SHA-256', iterations: ITERATIONS, salt: b64.encode(salt) },
+    kdf: { name: 'PBKDF2', hash: 'SHA-256', iterations: lock.iterations, salt: b64.encode(lock.salt) },
     cipher: { name: 'AES-GCM', iv: b64.encode(iv) },
     data: b64.encode(cipher),
   });
@@ -71,7 +100,21 @@ export function readEnvelope(text) {
 
 export async function decrypt(envelope, passphrase) {
   const iterations = Math.min(Math.max(Number(envelope.kdf.iterations) || ITERATIONS, 100000), 10000000);
-  const key = await deriveKey(passphrase, b64.decode(envelope.kdf.salt), iterations);
+  return decryptWith(envelope, await deriveKey(passphrase, b64.decode(envelope.kdf.salt), iterations));
+}
+
+// Opens a backup made with the key remembered on this device, without asking. Null if it wasn't.
+export async function decryptWithSaved(envelope) {
+  const lock = await savedLock();
+  if (!lock || b64.encode(lock.salt) !== envelope.kdf?.salt) return null;
+  try {
+    return await decryptWith(envelope, lock.key);
+  } catch {
+    return null;
+  }
+}
+
+async function decryptWith(envelope, key) {
   let plain;
   try {
     plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64.decode(envelope.cipher.iv) }, key, b64.decode(envelope.data));
@@ -107,8 +150,8 @@ async function stamp() {
 }
 
 // Returns 'saved', 'shared', 'downloaded' or 'cancelled'.
-export async function saveBackup(passphrase, { link = false } = {}) {
-  const text = await encrypt(await snapshot(), passphrase);
+export async function saveBackup(lock, { link = false } = {}) {
+  const text = await encrypt(await snapshot(), lock);
   if (link && canLinkFile()) {
     let handle;
     try {
@@ -135,12 +178,12 @@ export async function linkedFile() {
   return (await getValue(HANDLE_KEY)) || null;
 }
 
-export async function updateLinkedFile(passphrase) {
+export async function updateLinkedFile(lock) {
   const handle = await linkedFile();
   if (!handle) return 'missing';
   const permission = await handle.requestPermission({ mode: 'readwrite' });
   if (permission !== 'granted') return 'cancelled';
-  await writeHandle(handle, await encrypt(await snapshot(), passphrase));
+  await writeHandle(handle, await encrypt(await snapshot(), lock));
   await stamp();
   return 'saved';
 }
@@ -153,7 +196,7 @@ export async function restore(data, mode) {
   if (data?.app !== 'pt' || !Array.isArray(data.entries)) throw new BackupError('notBackup');
   const entries = data.entries.filter((e) => e && typeof e.id === 'string' && Number.isFinite(e.t) && typeof e.type === 'string');
   const settings = data.settings && typeof data.settings === 'object' ? data.settings : {};
-  delete settings[HANDLE_KEY];
+  for (const key of DEVICE_ONLY) delete settings[key];
   await importData({ entries, settings }, mode);
   return entries.length;
 }

@@ -22,7 +22,7 @@ const DEFAULTS = {
 };
 
 // Keys that belong to this device and are never written into a backup.
-export const DEVICE_ONLY = new Set(['backupFileHandle']);
+export const DEVICE_ONLY = new Set(['backupFileHandle', 'backupKey']);
 
 let cache = {};
 

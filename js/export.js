@@ -193,9 +193,13 @@ export function printReport(entries, rangeLabel) {
           h('td', {}, e.note || ''))))))),
     h('footer', {}, t('report.footer')),
   );
+  // Browsers name a saved PDF after the page title, so give it the same name as the Excel and CSV files.
+  const title = document.title;
+  document.title = exportName('pdf').replace(/\.pdf$/, '');
   document.body.classList.add('printing');
   const done = () => {
     document.body.classList.remove('printing');
+    document.title = title;
     window.removeEventListener('afterprint', done);
   };
   window.addEventListener('afterprint', done);
