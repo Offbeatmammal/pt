@@ -43,6 +43,6 @@
     "volumeEmpty": "Shows once a few pees have been measured.",
     "volumeDetail": "Average of measured pees this week. Largest: {max}.",
     "night": "Pees between midnight and 6am: {n} a night.",
-    "explain": "Bars are each day; the line is the 7-day average. As control returns, gaps usually get longer and each pee larger. Every recovery is different, so your physio or care team are the best people to discuss these with."
+    "explain": "Bars are each day; the line is the 7-day average. As control returns, gaps usually get longer and each pee larger. A bowel movement with no pee logged within 5 minutes counts as a pee for the gaps, as some urine is usually passed too. Every recovery is different, so your physio or care team are the best people to discuss these with."
   }
 }

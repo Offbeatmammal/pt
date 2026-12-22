@@ -3,6 +3,9 @@
 // Gaps are measured in the daytime only (between consecutive wees from 6am to 11pm on the same day), because the
 // overnight gap is mostly sleep and would swamp the figure. Night-time wees are counted separately. Amounts use only
 // the wees that were measured. Longer gaps and larger amounts usually go together as control returns.
+//
+// A bowel movement nearly always empties the bladder too, so one with no wee logged within a few minutes of it
+// counts as an (unmeasured) wee when working out the gaps. Otherwise a gap would look longer than it was.
 
 import { h, svg } from './dom.js';
 import { t, formatNumber, formatDate } from './i18n.js';
@@ -13,11 +16,15 @@ import { startOfDay, addDays } from './summary.js';
 const DAY_START = 6;
 const DAY_END = 23;
 const MAX_GAP_MIN = 8 * 60;
+const BOWEL_WEE_MIN = 5;
 
 // Stats for one day's entries (any order).
 export function dayStats(entries) {
   const voids = entries.filter((e) => e.type === 'void').sort((a, b) => a.t - b.t);
-  const daytime = voids.filter((e) => {
+  const near = BOWEL_WEE_MIN * 60000;
+  const impliedWees = entries.filter((e) => e.type === 'bowel' && !voids.some((v) => Math.abs(v.t - e.t) <= near));
+  const wees = [...voids, ...impliedWees].sort((a, b) => a.t - b.t);
+  const daytime = wees.filter((e) => {
     const hour = new Date(e.t).getHours();
     return hour >= DAY_START && hour < DAY_END;
   });

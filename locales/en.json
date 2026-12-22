@@ -511,7 +511,7 @@
     "hoursMinutes": "{h}h {m}m",
     "minutes": "{m} min",
     "chartAria": "{what}: daily values with a 7-day average, latest average {value}",
-    "explain": "Bars are each day; the line is the 7-day average. As control returns, gaps usually get longer and each wee larger. Every recovery is different, so your physio or care team are the best people to discuss these with.",
+    "explain": "Bars are each day; the line is the 7-day average. As control returns, gaps usually get longer and each wee larger. A bowel movement with no wee logged within 5 minutes counts as a wee for the gaps, as some urine is usually passed too. Every recovery is different, so your physio or care team are the best people to discuss these with.",
     "dates": "{from} to {to}"
   },
   "daynote": {
