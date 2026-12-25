@@ -8,6 +8,7 @@ import { formatVolume } from '../units.js';
 import { startOfDay, dayEntries, summarise, splitNote } from '../summary.js';
 import { progressRing, entryRow, emptyNote, dayNoteCard } from './shared.js';
 import { toast } from '../dom.js';
+import { formatGrams } from '../pads.js';
 
 export const title = () => formatDate(Date.now(), 'long');
 
@@ -35,8 +36,8 @@ function fluidCard(s, u) {
       kinds && h('p', { class: 'muted small' }, kinds)));
 }
 
-function stat(label, value) {
-  return h('div', { class: 'stat' }, h('strong', {}, value), h('span', {}, label));
+function stat(label, value, extra) {
+  return h('div', { class: 'stat' }, h('strong', {}, value), h('span', {}, label), extra && h('span', { class: 'stat-extra' }, extra));
 }
 
 function quickDrink(u) {
@@ -59,8 +60,9 @@ export async function render() {
   const s = summarise(entries);
   const goal = setting('sessionsGoal');
 
+  const pads = setting('showPad') !== false;
   const actions = h('div', { class: 'dock', role: 'group', 'aria-label': t('today.logLabel') },
-    ['drink', 'void', 'leak', 'bowel'].map((type) =>
+    ['drink', 'void', 'leak', 'bowel', ...(pads ? ['pad'] : [])].map((type) =>
       h('button', { type: 'button', class: `dock-btn type-${type}`, onclick: () => openEntry(type) },
         icon(type), h('span', {}, t(`log.${type}`)))));
 
@@ -72,6 +74,7 @@ export async function render() {
         stat(t('today.wees'), formatNumber(s.voids)),
         stat(t('today.leaks'), formatNumber(s.leaks)),
         stat(t('today.bowel'), formatNumber(s.bowel)),
+        pads && stat(t('today.pads'), formatNumber(s.pads), s.padsWeighed ? formatGrams(s.padLeakG) : null),
         stat(t('today.sessions'), goal ? t('today.sessionsOf', { done: s.sessions, goal }) : formatNumber(s.sessions))),
       h('div', { class: 'today-tools' }, quickDrink(u), dayNoteCard(today, note, t('daynote.add'))),
       h('h2', { class: 'section-title' }, t('today.recent'))),

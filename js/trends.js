@@ -11,7 +11,8 @@ import { h, svg } from './dom.js';
 import { t, formatNumber, formatDate } from './i18n.js';
 import { formatVolume } from './units.js';
 import { entriesBetween } from './db.js';
-import { startOfDay, addDays } from './summary.js';
+import { startOfDay, addDays, padLeakG } from './summary.js';
+import { formatGrams } from './pads.js';
 
 const DAY_START = 6;
 const DAY_END = 23;
@@ -44,6 +45,8 @@ export function dayStats(entries) {
     leaks,
     night: voids.filter((e) => new Date(e.t).getHours() < DAY_START).length,
     logged: entries.some((e) => e.type === 'void'),
+    pads: entries.filter((e) => e.type === 'pad').length,
+    padLeakG: entries.map(padLeakG).filter((g) => g != null).reduce((a, g) => (a ?? 0) + g, null),
   };
 }
 
@@ -58,6 +61,10 @@ export async function dailyTrend(days) {
   return [...byDay.entries()].map(([start, entries]) => ({ start, ...dayStats(entries) }));
 }
 
+function mean(values, atLeast = 1) {
+  return values.length >= atLeast ? values.reduce((a, b) => a + b, 0) / values.length : null;
+}
+
 // Pooled figures for a run of days (every gap and every measured wee counts once).
 function pooled(days) {
   const gaps = days.flatMap((d) => d.gaps);
@@ -68,6 +75,7 @@ function pooled(days) {
     meanVolume: volumes.length >= 3 ? volumes.reduce((a, b) => a + b, 0) / volumes.length : null,
     leaksPerDay: logged.length ? logged.reduce((a, d) => a + d.leaks, 0) / logged.length : null,
     nightPerDay: logged.length ? logged.reduce((a, d) => a + d.night, 0) / logged.length : null,
+    padLeakPerDay: mean(days.map((d) => d.padLeakG).filter((g) => g != null), 2),
   };
 }
 
@@ -184,6 +192,18 @@ export async function trendsSection(days, units, onRange) {
       values: daily.map((d) => (d.logged ? d.leaks : null)),
       format: (v) => (v == null ? '–' : formatNumber(v, { maximumFractionDigits: 1 })),
       empty: t('trends.leaksEmpty'),
+    }),
+    daily.some((d) => d.pads) && metric({
+      title: t('trends.padLeak'),
+      value: now.padLeakPerDay == null ? '–' : formatGrams(Math.round(now.padLeakPerDay)),
+      delta: change(now.padLeakPerDay, before.padLeakPerDay, false, 5),
+      detail: now.padLeakPerDay != null
+        ? [t('trends.padLeakDetail', { now: formatGrams(Math.round(now.padLeakPerDay)) }),
+          before.padLeakPerDay != null ? ` ${t('trends.padLeakBefore', { before: formatGrams(Math.round(before.padLeakPerDay)) })}` : ''].join('')
+        : null,
+      values: daily.map((d) => d.padLeakG),
+      format: (v) => (v == null ? '–' : formatGrams(Math.round(v))),
+      empty: t('trends.padLeakEmpty'),
     }),
     h('p', { class: 'muted small' }, t('trends.explain')),
     h('p', { class: 'muted small trend-dates' }, t('trends.dates', { from: formatDate(daily[0].start, 'short'), to: formatDate(daily.at(-1).start, 'short') })));

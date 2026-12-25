@@ -7,7 +7,7 @@ import { units } from './settings.js';
 import { fromMl, unitSymbol } from './units.js';
 import { describe } from './entries.js';
 import { entriesBetween } from './db.js';
-import { startOfDay, addDays, dayKey, summarise, splitNote } from './summary.js';
+import { startOfDay, addDays, dayKey, summarise, splitNote, padLeakG } from './summary.js';
 import { zip } from './zip.js';
 import { dayStats } from './trends.js';
 
@@ -35,6 +35,9 @@ const COLUMNS = [
   ['urgency', (e) => choice('urgency', e.urgency)],
   ['leak', (e) => (e.type === 'leak' ? choice('leakAmount', e.amount) : choice('leak', e.leak))],
   ['pad', (e) => (e.type === 'leak' ? yesNo(e.pad) : '')],
+  ['padOn', (e) => (e.type === 'pad' && e.on ? e.on.name : '')],
+  ['padOff', (e) => (e.type === 'pad' && e.offG ? e.offG : ''), 'number'],
+  ['padLeak', (e) => padLeakG(e) ?? '', 'number'],
   ['trigger', (e) => choice('trigger', e.trigger)],
   ['bristol', (e) => (e.bristol ? Number(e.bristol) : ''), 'number'],
   ['strain', (e) => choice('strain', e.strain)],
@@ -108,6 +111,7 @@ function dailyTable(entries, u) {
     t('report.daily.night'),
     t('report.daily.leaks'),
     t('report.daily.pads'),
+    t('report.daily.padLeak'),
     t('report.daily.bowel'),
     t('report.daily.sessions'),
     t('report.daily.flagged'),
@@ -120,7 +124,7 @@ function dailyTable(entries, u) {
     const { note, items } = splitNote(list);
     const s = summarise(items);
     const v = dayStats(items);
-    return [key, fromMl(s.fluidMl, u), s.voids, fromMl(s.voidMl, u), s.night, s.leaks, s.pads, s.bowel, s.sessions, s.flagged,
+    return [key, fromMl(s.fluidMl, u), s.voids, fromMl(s.voidMl, u), s.night, s.leaks, s.pads, s.padsWeighed ? Math.round(s.padLeakG * 10) / 10 : '', s.bowel, s.sessions, s.flagged,
       v.meanGap == null ? '' : Math.round(v.meanGap),
       v.meanVolume == null ? '' : fromMl(Math.round(v.meanVolume), u),
       v.maxVolume == null ? '' : fromMl(v.maxVolume, u),

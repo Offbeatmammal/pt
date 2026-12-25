@@ -19,6 +19,9 @@ const DEFAULTS = {
   nightDisplay: 'night',      // 'night' (between nightStart and nightEnd) | 'always' | 'off'
   nightStart: '21:00',
   nightEnd: '07:00',
+  showPad: true,              // the Pad button on Today
+  padTypes: [],               // [{ id, name, dryG }], built by the user
+  lastPadId: null,
 };
 
 // Keys that belong to this device and are never written into a backup.

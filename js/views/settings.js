@@ -11,6 +11,7 @@ import { entriesForRange, shareCsv, shareXlsx, printReport } from '../export.js'
 import { eraseEverything, countEntries } from '../db.js';
 import { VERSION, SOURCE_URL, DONATE_URL, BITCOIN_ADDRESS } from '../config.js';
 import * as install from '../install.js';
+import { padSettings } from '../pads.js';
 
 export const title = () => t('nav.settings');
 
@@ -330,6 +331,8 @@ export async function render() {
       h('p', { class: 'muted small' }, t('settings.fluidGoalHelp')),
       number('s-sessions', t('settings.sessionsGoal'), setting('sessionsGoal'), { min: 0, max: 10, step: 1 },
         (v) => saveSetting('sessionsGoal', Math.round(v)))),
+
+    section('pads', t('pad.sectionTitle'), ...padSettings()),
 
     section('reminders', t('reminders.title'),
       h('p', { class: 'small' }, t('reminders.explain')),

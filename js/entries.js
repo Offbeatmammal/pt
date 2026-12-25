@@ -8,6 +8,7 @@ import { saveEntry, deleteEntry } from './db.js';
 import { dayKey } from './summary.js';
 import { setting, saveSetting, units } from './settings.js';
 import { drinkSizes, voidSizes, formatVolume, toMl, fromMl, unitSymbol } from './units.js';
+import { openPad, describePad } from './pads.js';
 
 export const CHOICES = {
   drink: ['water', 'coffee', 'tea', 'soda', 'juice', 'milk', 'alcohol', 'other'],
@@ -33,9 +34,9 @@ const FORMS = {
     { name: 'blood', type: 'toggle' },
     { name: 'note', type: 'note' },
   ],
+  // Older leak entries may have `pad: true` ("I changed a pad"); pad changes are now logged on their own.
   leak: [
     { name: 'amount', type: 'chips', set: 'leakAmount' },
-    { name: 'pad', type: 'toggle' },
     { name: 'trigger', type: 'chips', set: 'trigger', optional: true },
     { name: 'note', type: 'note' },
   ],
@@ -55,7 +56,7 @@ function defaults(type) {
   switch (type) {
     case 'drink': return setting('lastDrink') ? { ...setting('lastDrink') } : { kind: 'water', ml: drinkSizes(units()).find((s) => s.key === 'cup').ml };
     case 'void': return { ml: null, urgency: 'none', leak: 'none', discomfort: 'none', blood: false, note: '' };
-    case 'leak': return { amount: 'drops', pad: false, trigger: null, note: '' };
+    case 'leak': return { amount: 'drops', trigger: null, note: '' };
     case 'bowel': return { bristol: '4', strain: 'none', discomfort: 'none', blood: false, note: '' };
     default: return {};
   }
@@ -67,12 +68,12 @@ export function toLocalInput(ms) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function fromLocalInput(value) {
+export function fromLocalInput(value) {
   const ms = new Date(value).getTime();
   return Number.isFinite(ms) ? ms : Date.now();
 }
 
-function chipGroup({ labelledBy, options, value, onChange, optional, described, className = '' }) {
+export function chipGroup({ labelledBy, options, value, onChange, optional, described, className = '' }) {
   const group = h('div', { class: `chips${described ? ' chips-described' : ''} ${className}`, role: 'radiogroup', 'aria-labelledby': labelledBy });
   const render = () => {
     for (const chip of group.children) {
@@ -240,7 +241,7 @@ function volumeField(field, data, u) {
   return [h('h3', { class: 'field-label', id: labelId }, t(`field.${field.sizes === 'drink' ? 'drinkMl' : 'ml'}.label`)), group, custom];
 }
 
-function renderField(field, data, u) {
+export function renderField(field, data, u) {
   const labelId = `f-${field.name}`;
   switch (field.type) {
     case 'chips':
@@ -288,6 +289,7 @@ function renderField(field, data, u) {
 
 // Opens the form for a new entry of `type`, or for editing `existing`. Resolves true if something was saved or deleted.
 export async function openEntry(type, existing) {
+  if (type === 'pad') return openPad(existing);
   const u = units();
   const data = existing ? structuredClone(existing) : { type, ...defaults(type) };
   const when = h('input', { type: 'datetime-local', id: 'f-when', value: toLocalInput(existing ? existing.t : Date.now()) });
@@ -383,6 +385,9 @@ export function describe(entry, u = units()) {
       if (entry.strain && entry.strain !== 'none') parts.push(t('describe.strain', { level: t(`choice.strain.${entry.strain}`) }));
       if (entry.discomfort && entry.discomfort !== 'none') parts.push(t('describe.discomfort', { level: t(`choice.discomfort.${entry.discomfort}`) }));
       if (entry.blood) parts.push(t('describe.blood'));
+      break;
+    case 'pad':
+      parts.push(...describePad(entry));
       break;
     case 'daynote':
       parts.push(entry.note);

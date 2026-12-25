@@ -42,6 +42,8 @@ async function offline(context) {
   return context;
 }
 
+const PADS = [{ id: 'pad-night', name: 'Depends Men 4', dryG: 29.5 }, { id: 'pad-day', name: 'Tena Men Level 2', dryG: 18 }];
+
 // A plausible week: drinks, wees (mostly measured), the odd leak, bowel movements, exercise sessions, day notes.
 function week() {
   let seed = 11;
@@ -81,8 +83,19 @@ function week() {
       });
     }
     if (better < 0.5 ? day % 2 === 1 : day % 4 === 1) {
-      add({ type: 'leak', t: at(day, 16, 5 + rnd(20)), amount: 'drops', pad: day === 1, trigger: day === 1 ? 'walking' : 'cough', note: '' });
+      add({ type: 'leak', t: at(day, 16, 5 + rnd(20)), amount: 'drops', trigger: day === 1 ? 'walking' : 'cough', note: '' });
     }
+    // Pad changes: an overnight pad, lighter ones by day, each weighed as it comes off and catching less over time.
+    const changes = better < 0.5 ? [[6, 50], [11, 20], [15, 40], [21, 45]] : [[6, 50], [13, 10], [21, 45]];
+    changes.forEach(([hh, mm], i) => {
+      const on = i === changes.length - 1 ? PADS[0] : PADS[1];
+      const off = i === 0 ? PADS[0] : PADS[1];
+      const caught = Math.round((4 + 26 * (1 - better) + rnd(8) + (i === 0 ? 10 : 0)) * 2) / 2;
+      add({
+        type: 'pad', t: at(day, hh, mm + rnd(10)), on: { name: on.name, dryG: on.dryG }, off: { name: off.name, dryG: off.dryG },
+        offG: rnd(9) === 0 ? null : off.dryG + caught, note: '',
+      });
+    });
     if (day % 5 !== 4) add({ type: 'bowel', t: at(day, 7, 40 + rnd(15)), bristol: String([4, 3, 4, 5, 4][day % 5]), strain: day > 5 ? 'some' : 'none', discomfort: 'none', blood: false, note: '' });
     [[8, 40], [13, 15], [19, 10]].forEach(([hh, mm], i) => {
       if (day === 2 && i === 2) return;
@@ -114,16 +127,16 @@ async function phone(browser, { night = false } = {}) {
 }
 
 async function seed(page, entries, extra = {}) {
-  await page.evaluate(async ({ entries, extra }) => {
+  await page.evaluate(async ({ entries, extra, PADS }) => {
     const db = await import('/js/db.js');
     const st = await import('/js/settings.js');
     await db.importData({ entries, settings: {} }, 'merge');
     const settings = {
       welcomed: true, lastBackupAt: Date.now() - 2 * 86400000, nightDisplay: 'off', units: 'metric',
-      lastDrink: { kind: 'water', ml: 250 }, recentVoidMl: [200, 250], ...extra,
+      lastDrink: { kind: 'water', ml: 250 }, recentVoidMl: [200, 250], padTypes: PADS, lastPadId: 'pad-day', ...extra,
     };
     for (const [key, value] of Object.entries(settings)) await st.saveSetting(key, value);
-  }, { entries, extra });
+  }, { entries, extra, PADS });
   await page.reload();
   await page.waitForSelector('.dock');
   await page.waitForTimeout(300);
@@ -163,6 +176,12 @@ async function main() {
   await shot(page, 'log-bowel', 'Bowel movements on the Bristol stool scale');
   await page.click('dialog[open] .btn:has-text("Cancel")');
 
+  await page.click('.dock-btn.type-pad');
+  await page.waitForSelector('#f-pad-weight');
+  await page.fill('#f-pad-weight', '27.5');
+  await shot(page, 'log-pad', 'A pad change: the new pad from your list, and the weight of the old one for leakage');
+  await page.click('dialog[open] .btn:has-text("Cancel")');
+
   await page.click('.tab[data-view="exercise"]');
   await page.waitForSelector('.routine');
   await shot(page, 'exercises', 'The pelvic floor routine, today\'s sessions and recent history');
@@ -190,6 +209,8 @@ async function main() {
   await page.click('.tab[data-view="history"]');
   await page.waitForSelector('.trends');
   await shot(page, 'progress', 'How things are changing: time between wees, amount per wee and leaks, with 7-day averages');
+  await page.evaluate(() => document.querySelectorAll('.trend')[3].scrollIntoView({ block: 'center' }));
+  await shot(page, 'progress-pads', 'Leakage by pad weight, alongside the leaks logged by hand');
   await page.evaluate(() => document.getElementById('h-byday')?.scrollIntoView() ?? document.querySelector('.days').scrollIntoView());
   await shot(page, 'history', 'History: a line per day, with notes and anything worth flagging marked');
   await page.click('.day-row >> nth=1');
@@ -199,6 +220,8 @@ async function main() {
   await page.click('.tab[data-view="settings"]');
   await page.waitForSelector('#settings-install');
   await shot(page, 'install', 'Installing to the home screen, with the steps for this phone\'s browser');
+  await page.evaluate(() => document.getElementById('settings-pads').scrollIntoView());
+  await shot(page, 'settings-pads', 'Your list of pads, each with its dry weight');
   await page.evaluate(() => document.getElementById('settings-reminders').scrollIntoView());
   await shot(page, 'settings', 'Reminders for the phone\'s own calendar, and passphrase-locked backups');
 

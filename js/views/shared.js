@@ -15,7 +15,7 @@ export function progressRing(fraction, label) {
     bar);
 }
 
-const TYPE_ICON = { drink: 'drink', void: 'void', leak: 'leak', bowel: 'bowel', exercise: 'exercise' };
+const TYPE_ICON = { drink: 'drink', void: 'void', leak: 'leak', bowel: 'bowel', pad: 'pad', exercise: 'exercise' };
 
 export function entryRow(entry, { showDate = false, formatter } = {}) {
   const content = [

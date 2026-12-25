@@ -19,8 +19,18 @@ export function dayKey(ms) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+// Weight gained by the pad that came off at a pad change (about 1 ml of urine per gram), or null if it wasn't weighed
+// or its dry weight isn't known.
+export function padLeakG(entry) {
+  if (entry.type !== 'pad' || !(entry.offG > 0) || !(entry.off?.dryG > 0)) return null;
+  return Math.max(0, Math.round((entry.offG - entry.off.dryG) * 10) / 10);
+}
+
 export function summarise(entries) {
-  const s = { fluidMl: 0, byKind: {}, voids: 0, voidMl: 0, measuredVoids: 0, leaks: 0, pads: 0, bowel: 0, sessions: 0, flagged: 0, night: 0 };
+  const s = {
+    fluidMl: 0, byKind: {}, voids: 0, voidMl: 0, measuredVoids: 0, leaks: 0, pads: 0, padLeakG: 0, padsWeighed: 0,
+    bowel: 0, sessions: 0, flagged: 0, night: 0,
+  };
   for (const e of entries) {
     if (e.type === 'daynote') continue;
     if (e.blood || e.discomfort === 'severe') s.flagged += 1;
@@ -41,6 +51,12 @@ export function summarise(entries) {
         s.leaks += 1;
         if (e.pad) s.pads += 1;
         break;
+      case 'pad': {
+        if (e.on) s.pads += 1;
+        const g = padLeakG(e);
+        if (g != null) { s.padLeakG += g; s.padsWeighed += 1; }
+        break;
+      }
       case 'bowel':
         s.bowel += 1;
         break;
