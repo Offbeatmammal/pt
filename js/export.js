@@ -7,7 +7,8 @@ import { units } from './settings.js';
 import { fromMl, unitSymbol } from './units.js';
 import { describe } from './entries.js';
 import { entriesBetween } from './db.js';
-import { startOfDay, addDays, dayKey, summarise, splitNote, padLeakG } from './summary.js';
+import { startOfDay, addDays, dayKey, summarise, splitNote } from './summary.js';
+import { padById, padLeakG } from './pad-types.js';
 import { zip } from './zip.js';
 import { dayStats } from './trends.js';
 
@@ -35,7 +36,7 @@ const COLUMNS = [
   ['urgency', (e) => choice('urgency', e.urgency)],
   ['leak', (e) => (e.type === 'leak' ? choice('leakAmount', e.amount) : choice('leak', e.leak))],
   ['pad', (e) => (e.type === 'leak' ? yesNo(e.pad) : '')],
-  ['padOn', (e) => (e.type === 'pad' && e.on ? e.on.name : '')],
+  ['padOn', (e) => (e.type === 'pad' ? padById(e.on)?.name ?? '' : '')],
   ['padOff', (e) => (e.type === 'pad' && e.offG ? e.offG : ''), 'number'],
   ['padLeak', (e) => padLeakG(e) ?? '', 'number'],
   ['trigger', (e) => choice('trigger', e.trigger)],

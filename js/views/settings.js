@@ -12,6 +12,7 @@ import { eraseEverything, countEntries } from '../db.js';
 import { VERSION, SOURCE_URL, DONATE_URL, BITCOIN_ADDRESS } from '../config.js';
 import * as install from '../install.js';
 import { padSettings } from '../pads.js';
+import { linkPads } from '../pad-types.js';
 
 export const title = () => t('nav.settings');
 
@@ -238,6 +239,7 @@ async function doRestore() {
   try {
     const count = await backup.restore(data, mode);
     await loadSettings();
+    await linkPads();
     document.dispatchEvent(new CustomEvent('pt:settings', { detail: { key: '*' } }));
     toast(t('backup.restored', { count }));
   } catch (err) {

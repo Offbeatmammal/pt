@@ -92,7 +92,7 @@ function week() {
       const off = i === 0 ? PADS[0] : PADS[1];
       const caught = Math.round((4 + 26 * (1 - better) + rnd(8) + (i === 0 ? 10 : 0)) * 2) / 2;
       add({
-        type: 'pad', t: at(day, hh, mm + rnd(10)), on: { name: on.name, dryG: on.dryG }, off: { name: off.name, dryG: off.dryG },
+        type: 'pad', t: at(day, hh, mm + rnd(10)), on: on.id, off: off.id,
         offG: rnd(9) === 0 ? null : off.dryG + caught, note: '',
       });
     });
@@ -133,7 +133,7 @@ async function seed(page, entries, extra = {}) {
     await db.importData({ entries, settings: {} }, 'merge');
     const settings = {
       welcomed: true, lastBackupAt: Date.now() - 2 * 86400000, nightDisplay: 'off', units: 'metric',
-      lastDrink: { kind: 'water', ml: 250 }, recentVoidMl: [200, 250], padTypes: PADS, lastPadId: 'pad-day', ...extra,
+      lastDrink: { kind: 'water', ml: 250 }, recentVoidMl: [200, 250], padTypes: PADS, padsLinked: true, lastPadId: 'pad-day', ...extra,
     };
     for (const [key, value] of Object.entries(settings)) await st.saveSetting(key, value);
   }, { entries, extra, PADS });

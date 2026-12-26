@@ -2,8 +2,7 @@
 // measure of leakage alongside the leaks logged by hand (1 g is about 1 ml of urine), and the one clinics use in a
 // pad weight test.
 //
-// Pad types are a list the user builds ("Depends Men 4, 29.5 g dry"). Each entry keeps its own copy of the name and
-// dry weight, so editing or removing a type later doesn't change the history.
+// The pads themselves ("Depends Men 4, 29.5 g dry") are in pad-types.js; entries refer to them by id.
 
 import { h, toast } from './dom.js';
 import { icon } from './icons.js';
@@ -11,7 +10,7 @@ import { t, formatNumber } from './i18n.js';
 import { sheet } from './dialogs.js';
 import { saveEntry, deleteEntry, entriesBetween } from './db.js';
 import { setting, saveSetting } from './settings.js';
-import { padLeakG } from './summary.js';
+import { listedPads, padById, addPad, updatePad, removePad, padLeakG } from './pad-types.js';
 import { chipGroup, renderField, toLocalInput, fromLocalInput } from './entries.js';
 
 const MAX_GRAMS = 2000;
@@ -21,27 +20,13 @@ export function formatGrams(g) {
   return t('pad.grams', { weight: formatNumber(g, { maximumFractionDigits: 1 }) });
 }
 
-export function padTypes() {
-  return setting('padTypes') || [];
-}
-
 function parseGrams(value) {
   const n = parseFloat(String(value).replace(',', '.'));
   return Number.isFinite(n) && n > 0 && n <= MAX_GRAMS ? Math.round(n * 10) / 10 : null;
 }
 
-const snapshot = (type) => (type ? { name: type.name, dryG: type.dryG ?? null } : null);
-
 function typeLabel(type) {
   return type.dryG ? t('pad.typeWithWeight', { name: type.name, weight: formatGrams(type.dryG) }) : type.name;
-}
-
-function newTypeId() {
-  return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
-
-async function saveTypes(types) {
-  await saveSetting('padTypes', types);
 }
 
 // The pad that went on at the most recent change before `before`: that's the one coming off now.
@@ -69,30 +54,29 @@ function typeInputs(prefix, type = {}) {
 export async function openPad(existing) {
   const data = existing ? structuredClone(existing) : { type: 'pad', on: null, off: null, offG: null, note: '' };
   const when = h('input', { type: 'datetime-local', id: 'f-when', value: toLocalInput(existing ? existing.t : Date.now()) });
-  let types = padTypes();
 
   if (!existing) {
-    const last = types.find((p) => p.id === setting('lastPadId')) || types[0];
-    data.on = snapshot(last);
+    const pads = listedPads();
+    data.on = (pads.find((p) => p.id === setting('lastPadId')) || pads[0])?.id ?? null;
     data.off = await padOnBefore(Date.now());
   }
+
+  // The pads to choose from, plus the one this entry already uses if it has since been removed from the list.
+  const choices = (id) => {
+    const used = padById(id);
+    return used?.removed ? [used, ...listedPads()] : listedPads();
+  };
 
   // The pad coming off: which type it was (for its dry weight) and what it weighs now.
   const offSelect = h('select', { id: 'f-pad-off' });
   const fillOffSelect = () => {
-    const options = types.map((p) => [p.id, typeLabel(p), p]);
-    const current = data.off && !types.some((p) => p.name === data.off.name && (p.dryG ?? null) === data.off.dryG);
     offSelect.replaceChildren(
       h('option', { value: '' }, t('pad.offUnknown')),
-      current && h('option', { value: 'current', selected: true }, typeLabel(data.off)),
-      ...options.map(([id, label, p]) => h('option', {
-        value: id, selected: !current && data.off && p.name === data.off.name && (p.dryG ?? null) === data.off.dryG,
-      }, label)),
+      ...choices(data.off).map((p) => h('option', { value: p.id, selected: p.id === data.off }, typeLabel(p))),
     );
   };
   offSelect.addEventListener('change', () => {
-    if (offSelect.value === 'current') return;
-    data.off = snapshot(types.find((p) => p.id === offSelect.value));
+    data.off = offSelect.value || null;
     showLeak();
   });
 
@@ -102,7 +86,7 @@ export async function openPad(existing) {
     data.offG = parseGrams(offWeight.value);
     const g = padLeakG({ type: 'pad', ...data });
     if (g != null) leakLine.textContent = t('pad.leakResult', { weight: formatGrams(g) });
-    else if (data.offG && !data.off?.dryG) leakLine.textContent = t('pad.needDry');
+    else if (data.offG && !padById(data.off)?.dryG) leakLine.textContent = t('pad.needDry');
     else leakLine.textContent = t('pad.weighHint');
   };
   offWeight.addEventListener('input', showLeak);
@@ -110,8 +94,8 @@ export async function openPad(existing) {
   // The new pad: one of the user's types, "none", or a new type added here.
   const onWrap = h('div', { class: 'pad-on' });
   const adder = typeInputs('f-pad-new');
-  const addBox = h('div', { class: 'pad-add', hidden: types.length > 0 },
-    types.length === 0 && h('p', { class: 'small' }, t('pad.firstType')),
+  const addBox = h('div', { class: 'pad-add', hidden: listedPads().length > 0 },
+    listedPads().length === 0 && h('p', { class: 'small' }, t('pad.firstType')),
     ...adder.fields,
     h('button', {
       type: 'button',
@@ -119,10 +103,7 @@ export async function openPad(existing) {
       onclick: async () => {
         const type = adder.read();
         if (!type.name) { adder.name.focus(); return; }
-        const added = { id: newTypeId(), ...type };
-        types = [...types, added];
-        await saveTypes(types);
-        data.on = snapshot(added);
+        data.on = (await addPad(type)).id;
         adder.name.value = '';
         adder.dry.value = '';
         addBox.hidden = true;
@@ -132,22 +113,16 @@ export async function openPad(existing) {
     }, icon('plus'), t('pad.addType')));
 
   const renderOn = () => {
-    const selected = data.on ? types.find((p) => p.name === data.on.name && (p.dryG ?? null) === data.on.dryG) : null;
-    const value = data.on ? (selected ? selected.id : 'current') : 'none';
     const options = [
-      ...(data.on && !selected ? [{ value: 'current', label: data.on.name, sub: data.on.dryG ? formatGrams(data.on.dryG) : null }] : []),
-      ...types.map((p) => ({ value: p.id, label: p.name, sub: p.dryG ? formatGrams(p.dryG) : null })),
+      ...choices(data.on).map((p) => ({ value: p.id, label: p.name, sub: p.dryG ? formatGrams(p.dryG) : null })),
       { value: 'none', label: t('pad.none') },
     ];
     onWrap.replaceChildren(
       chipGroup({
         labelledBy: 'f-pad-on-label',
-        value,
+        value: padById(data.on) ? data.on : 'none',
         options,
-        onChange: (v) => {
-          if (v === 'current') return;
-          data.on = v === 'none' || v == null ? null : snapshot(types.find((p) => p.id === v));
-        },
+        onChange: (v) => { data.on = v === 'none' ? null : v ?? null; },
       }),
       h('button', {
         type: 'button',
@@ -196,8 +171,7 @@ export async function openPad(existing) {
       data.type = 'pad';
       data.note = (data.note || '').trim();
       await saveEntry(data);
-      const used = data.on && types.find((p) => p.name === data.on.name && (p.dryG ?? null) === data.on.dryG);
-      if (used) await saveSetting('lastPadId', used.id);
+      if (data.on) await saveSetting('lastPadId', data.on);
       return 'saved';
     },
   });
@@ -206,7 +180,8 @@ export async function openPad(existing) {
 }
 
 export function describePad(entry) {
-  const parts = [entry.on ? t('describe.padOn', { name: entry.on.name }) : t('describe.padNone')];
+  const name = padById(entry.on)?.name;
+  const parts = [name ? t('describe.padOn', { name }) : t(entry.on ? 'describe.padUnknown' : 'describe.padNone')];
   if (entry.offG) parts.push(t('describe.padOff', { weight: formatGrams(entry.offG) }));
   const g = padLeakG(entry);
   if (g != null) parts.push(t('describe.padLeak', { weight: formatGrams(g) }));
@@ -216,6 +191,7 @@ export function describePad(entry) {
 // Settings: whether the Pad button shows on Today, and the list of pad types.
 async function editType(existing) {
   const inputs = typeInputs('s-pad', existing);
+  const body = [...inputs.fields, existing && h('p', { class: 'muted small' }, t('pad.editHint'))].filter(Boolean);
   setTimeout(() => inputs.name.focus(), 50);
   const actions = [];
   if (existing) {
@@ -224,7 +200,7 @@ async function editType(existing) {
       kind: 'quiet danger',
       arm: t('pad.deleteArm'),
       handler: async () => {
-        await saveTypes(padTypes().filter((p) => p.id !== existing.id));
+        await removePad(existing.id);
         return 'deleted';
       },
     });
@@ -236,19 +212,19 @@ async function editType(existing) {
     handler: async () => {
       const type = inputs.read();
       if (!type.name) { inputs.name.focus(); return false; }
-      const list = padTypes();
-      await saveTypes(existing ? list.map((p) => (p.id === existing.id ? { ...p, ...type } : p)) : [...list, { id: newTypeId(), ...type }]);
+      if (existing) await updatePad(existing.id, type);
+      else await addPad(type);
       return 'saved';
     },
   });
-  const result = await sheet({ title: t(existing ? 'pad.editType' : 'pad.newType'), body: inputs.fields, actions, className: 'sheet-pad-type' });
+  const result = await sheet({ title: t(existing ? 'pad.editType' : 'pad.newType'), body, actions, className: 'sheet-pad-type' });
   if (result === 'deleted') toast(t('pad.typeDeleted'));
 }
 
 export function padSettings() {
   const box = h('input', { type: 'checkbox', role: 'switch', id: 's-pad-button', checked: setting('showPad') !== false });
   box.addEventListener('change', () => saveSetting('showPad', box.checked));
-  const types = padTypes();
+  const types = listedPads();
   return [
     h('label', { class: 'toggle', for: 's-pad-button' }, h('span', {}, t('pad.showButton')), box),
     types.length

@@ -20,8 +20,9 @@ const DEFAULTS = {
   nightStart: '21:00',
   nightEnd: '07:00',
   showPad: true,              // the Pad button on Today
-  padTypes: [],               // [{ id, name, dryG }], built by the user
+  padTypes: [],               // the user's pads, see pad-types.js
   lastPadId: null,
+  padsLinked: false,          // pad changes refer to pads by id (they didn't in 0.6.0)
 };
 
 // Keys that belong to this device and are never written into a backup.

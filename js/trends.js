@@ -11,7 +11,8 @@ import { h, svg } from './dom.js';
 import { t, formatNumber, formatDate } from './i18n.js';
 import { formatVolume } from './units.js';
 import { entriesBetween } from './db.js';
-import { startOfDay, addDays, padLeakG } from './summary.js';
+import { startOfDay, addDays } from './summary.js';
+import { padLeakG } from './pad-types.js';
 import { formatGrams } from './pads.js';
 
 const DAY_START = 6;

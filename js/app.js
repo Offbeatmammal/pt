@@ -2,6 +2,7 @@ import { h, $, $$, toast } from './dom.js';
 import { initI18n, applyTranslations, t } from './i18n.js';
 import { icon } from './icons.js';
 import { loadSettings, setting, saveSetting } from './settings.js';
+import { linkPads } from './pad-types.js';
 import { countEntries } from './db.js';
 import { routineFromHash, isShareHash } from './routine.js';
 import './arm.js';
@@ -159,6 +160,7 @@ async function handleSharedRoutine() {
 
 async function start() {
   await loadSettings();
+  if (!setting('padsLinked')) await linkPads();
   watchDisplay();
   await initI18n(setting('language') === 'auto' ? null : setting('language'));
   applyTranslations();

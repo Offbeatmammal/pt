@@ -16,6 +16,7 @@ import { allEntries, importData, setValue, getValue } from './db.js';
 import { exportableSettings, saveSetting, DEVICE_ONLY } from './settings.js';
 import { offerFile } from './dom.js';
 import { dayKey } from './summary.js';
+import { mergePads } from './pad-types.js';
 
 const FORMAT = 'pt-backup';
 const VERSION = 1;
@@ -197,6 +198,7 @@ export async function restore(data, mode) {
   const entries = data.entries.filter((e) => e && typeof e.id === 'string' && Number.isFinite(e.t) && typeof e.type === 'string');
   const settings = data.settings && typeof data.settings === 'object' ? data.settings : {};
   for (const key of DEVICE_ONLY) delete settings[key];
+  if (mode === 'merge') await mergePads(settings.padTypes);
   await importData({ entries, settings }, mode);
   return entries.length;
 }

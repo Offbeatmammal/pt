@@ -1,6 +1,7 @@
 // Day boundaries and daily totals. A "day" runs from local midnight to midnight.
 
 import { entriesBetween } from './db.js';
+import { padLeakG } from './pad-types.js';
 
 export function startOfDay(ms = Date.now()) {
   const d = new Date(ms);
@@ -17,13 +18,6 @@ export function addDays(dayStart, days) {
 export function dayKey(ms) {
   const d = new Date(ms);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-// Weight gained by the pad that came off at a pad change (about 1 ml of urine per gram), or null if it wasn't weighed
-// or its dry weight isn't known.
-export function padLeakG(entry) {
-  if (entry.type !== 'pad' || !(entry.offG > 0) || !(entry.off?.dryG > 0)) return null;
-  return Math.max(0, Math.round((entry.offG - entry.off.dryG) * 10) / 10);
 }
 
 export function summarise(entries) {

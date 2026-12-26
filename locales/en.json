@@ -119,6 +119,7 @@
     "partial": "{done} of {total} steps",
     "padOn": "{name} on",
     "padNone": "no new pad",
+    "padUnknown": "new pad on",
     "padOff": "old pad {weight}",
     "padLeak": "about {weight} leaked"
   },
@@ -537,6 +538,7 @@
     "noTypes": "No pad types yet. Add the ones you use, with their dry weight.",
     "newType": "Add a pad type",
     "editType": "Edit pad type",
+    "editHint": "Changes apply to every pad change that used this pad, including past leakage. For a different pad, add a new pad type instead.",
     "typeName": "Name (e.g. brand and size)",
     "dryWeight": "Dry weight (g)",
     "dry": "{weight} dry",
